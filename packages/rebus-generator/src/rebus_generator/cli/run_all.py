@@ -9,6 +9,7 @@ import json
 import os
 import time
 from pathlib import Path
+from rebus_generator.platform.io.loc6 import prepare_words
 
 from rebus_generator.workflows.canonicals.runtime import DEFAULT_SIMPLIFY_BATCH_SIZE
 from rebus_generator.platform.config import SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, VERIFY_CANDIDATE_COUNT
@@ -358,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
                 store=ClueCanonStore(client=supabase),
                 run_dir=run_dir,
                 batch_output_root=run_dir / "batch",
-                words_path=Path(args.words),
+                words_path=prepare_words(Path(args.words)) if "generate" in topics else Path(args.words),
                 multi_model=args.multi_model,
                 dry_run=bool(args.dry_run),
                 generate_rewrite_rounds=max(1, args.rewrite_rounds),

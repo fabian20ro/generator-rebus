@@ -4,6 +4,9 @@ Romanian rebus generator. Pipeline CLI: build puzzles from Scrabble dictionary, 
 
 ## Current map
 
+For private LOC 6.0 exports see [offline generation and benchmark](docs/loc6.md).
+Missing word files now fail immediately. Use an explicit download only for the legacy inventory.
+
 - `workflows/generate/service.py`: Main gen workflow. Candidate grids, definition/rewrite/title, publish.
 - `domain/`: Puzzle/clue state, scoring, selection, rules, logic.
 - `platform/llm/`: LM Studio client, registry, prompt helpers.

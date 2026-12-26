@@ -1940,3 +1940,8 @@
 **Outcome:** New weak puzzles are blocked; current catalog debt is quantified by puzzle and size without automatic unpublishing.
 **Insight:** Absolute verified counts hide size-dependent quality collapse; ratio gates expose it. Legacy public rows may carry canonical metrics only inside human-readable descriptions.
 **Promoted:** yes
+
+### [2026-12-26] LOC 6.0 offline
+Verified active export, isolated inputs, compared 180 solves and tested crossing reranking. See docs/loc6.md. Rust tests and 783 Python tests passed with offline config. No change to solver policy.
+
+Profiled grid smoke exposed compound metadata loss. Resolve each answer before definition splitting and verify IDs on the generated puzzle.

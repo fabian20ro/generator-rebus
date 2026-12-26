@@ -86,8 +86,8 @@ def _choose_metadata_variants_for_puzzle(
     clues = list(getattr(puzzle, "horizontal_clues", [])) + list(
         getattr(puzzle, "vertical_clues", [])
     )
-    for clue in clues:
-        normalized = clue.word_normalized
+
+    def resolve_original(normalized: str) -> str:
         if normalized not in resolved:
             options = metadata.get(normalized) or []
             if options:
@@ -98,7 +98,12 @@ def _choose_metadata_variants_for_puzzle(
                     "original": normalized.lower(),
                     "word_type": "",
                 }
-        clue.word_original = resolved[normalized].get("original") or normalized.lower()
+        return resolved[normalized].get("original") or normalized.lower()
+
+    for clue in clues:
+        clue.word_original = " - ".join(
+            resolve_original(word.strip()) for word in clue.word_normalized.split(" - ")
+        )
     return resolved
 
 
