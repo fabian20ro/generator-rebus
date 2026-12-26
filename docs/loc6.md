@@ -174,3 +174,8 @@ subset particularly selective. Next test a smaller weight at 9 on held-out
 seeds, with completion rate as a guardrail. Separate level 4 fallback in
 the classifier before interpreting gains as vocabulary improvements.
 Blind clue and human solving trials remain necessary.
+
+## Lexical evidence and exposure
+
+See [offline audit](lexical-audit.md) for the baseline inventory, morphology,
+DEX coverage, repetition and crossing results.

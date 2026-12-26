@@ -253,6 +253,9 @@
 ### [2026-12-26] Seed replay
 Test across fresh processes. Fixed search budgets alone missed randomized hash iteration in slot intersection lists. Compare the full result excluding elapsed fields and report unmatched failures separately.
 
+### [2026-12-26] LOC snapshots
+Independent exports can cover the same inventory under different numeric IDs. Compare spelling/POS/gender multisets and leave duplicate identities unresolved. Indicative evidence cannot disprove a crossword infinitive.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 
