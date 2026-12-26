@@ -24,6 +24,8 @@ by content hash. Changing rarity changes the profile and metrics namespace.
 Use source.csv for added membership even for level 4. The rehearsal conflict
 rows have placeholder added flags. The working puzzle's resolved_word_metadata
 retains the identity. sense_verified=false means human review required.
+In a separate profiled 7x7 smoke test all 17 answers retained active IDs
+after parsing compound markdown rows and resolving each spelling.
 The export lacks sense IDs. Do not assign word rarity to a specific clue.
 The normal definition and verification flows use spelling and POS but normalized
 DEX/canonical caches and prompt examples can still mix senses. Avoid automated

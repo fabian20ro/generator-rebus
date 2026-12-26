@@ -1,5 +1,6 @@
 import hashlib
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -8,6 +9,21 @@ from rebus_generator.platform.io.rust_bridge import (
     _load_words,
     _materialize_augmented_words,
 )
+from rebus_generator.workflows.generate.prepare import (
+    _choose_metadata_variants_for_puzzle,
+)
+
+
+def test_compound_resolves_each_identity_before_definition():
+    clue = SimpleNamespace(word_normalized="NOR - CASA")
+    puzzle = SimpleNamespace(horizontal_clues=[clue])
+    metadata = {
+        "NOR": [dict(original="nor", word_type="N", loc_ids=[2])],
+        "CASA": [dict(original="casă", word_type="N", loc_ids=[7])],
+    }
+    selected = _choose_metadata_variants_for_puzzle(puzzle, metadata)
+    assert selected == {k: v[0] for k, v in metadata.items()}
+    assert clue.word_original == "nor - casă"
 
 
 def bundle(root, level=4, extra=""):
