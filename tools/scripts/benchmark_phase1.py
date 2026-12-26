@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from rebus_generator.platform.io.loc6 import prepare_words
 from rebus_generator.platform.io.rust_bridge import (
     _best_candidate,
     _metadata_by_word,
@@ -52,7 +53,7 @@ def main() -> None:
     args = parser.parse_args()
 
     repo_root = REPO_ROOT
-    words_path = repo_root / args.words
+    words_path = prepare_words(repo_root / args.words)
     _ensure_rust_binary(repo_root)
     rebuild_dictionary_profile(words_path)
     raw_words = json.loads(words_path.read_text(encoding="utf-8"))

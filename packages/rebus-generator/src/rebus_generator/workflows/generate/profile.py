@@ -11,4 +11,4 @@ def run(input_file: str, output_file: str, **_kwargs) -> None:
     words_path = Path(input_file)
     if output_file != "-":
         raise ValueError("profile phase writes to the default sidecar artifact only")
-    rebuild_dictionary_profile(words_path, download_if_missing=True)
+    rebuild_dictionary_profile(words_path)

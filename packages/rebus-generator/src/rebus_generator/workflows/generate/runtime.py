@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rebus_generator.platform.config import VERIFY_CANDIDATE_COUNT
 from rebus_generator.platform.io.metrics import BatchMetric, update_word_difficulty, write_metrics
+from rebus_generator.platform.io.loc6 import prepare_words
 from rebus_generator.platform.io.runtime_logging import log, path_timestamp, utc_timestamp
 from rebus_generator.platform.io.rust_bridge import Candidate, _best_candidate, _load_words, _metadata_by_word, _template_fingerprint
 from rebus_generator.platform.llm.llm_client import create_client
@@ -60,6 +61,7 @@ def run_batch(
     verify_candidates: int = VERIFY_CANDIDATE_COUNT,
     runtime: LmRuntime | None = None,
 ) -> list[dict]:
+    words_path = prepare_words(words_path)
     raw_words = _load_words(words_path)
     word_metadata = _metadata_by_word(raw_words)
     client = create_client()

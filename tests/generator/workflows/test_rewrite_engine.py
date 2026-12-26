@@ -39,6 +39,10 @@ def _make_puzzle() -> WorkingPuzzle:
 
 
 class RewriteEngineTests(unittest.TestCase):
+    def setUp(self):
+        service = self.enterContext(patch("rebus_generator.workflows.redefine.rewrite_session.ClueCanonService"))
+        service.return_value.fetch_prompt_examples.return_value = []
+
     def _session_mock(self):
         session = MagicMock()
         writer = MagicMock(display_name=PRIMARY_MODEL.display_name, model_id="writer-model")

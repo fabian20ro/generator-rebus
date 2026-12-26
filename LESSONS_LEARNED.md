@@ -14,6 +14,8 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-26]** Compare dictionary selection on a fixed scale and rescore identical grids separately. The LOC rehearsal export records cohort membership in source.csv by ID. Conflict flags and rarity 4 cannot identify new entries.
+
 **[2026-03-14]** Two-model architecture prevents self-reinforcing hallucinations — single LLM rating own work creates echo chamber. Alternate `gpt-oss-20b` and `eurollm-22b` across rewrite rounds. Model B rates Model A. Cross-model verification breaks feedback loop.
 
 **[2026-04-01]** Canonical-clue schema change requires unified compatibility layer for hydration/persistence — scattered `select`/`update` on legacy `crossword_clues.definition` increases migration risk. Implement adapter: resolve `canonical_definition_id` text first, fallback to legacy `definition` if exists, gate all writes through adapter-determined fields.

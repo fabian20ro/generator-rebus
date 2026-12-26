@@ -10,7 +10,7 @@ from rebus_generator.domain.answer_supply import augment_word_rows_for_answer_su
 from rebus_generator.platform.io.markdown_io import write_filled_grid
 from rebus_generator.domain.quality import QualityReport
 from rebus_generator.platform.io.runtime_logging import log
-from rebus_generator.workflows.generate.download import run as download_words
+from rebus_generator.platform.io.loc6 import prepare_words
 
 @dataclass
 class Candidate:
@@ -38,11 +38,16 @@ RUST_PROFILE_DEBUG_BINARY = (
 
 
 def _load_words(words_path: Path) -> list[dict]:
-    if not words_path.exists():
-        words_path.parent.mkdir(parents=True, exist_ok=True)
-        download_words("-", str(words_path))
-    with open(words_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    path = prepare_words(words_path)
+    rows = json.loads(path.read_bytes())
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"Expected nonempty dictionary: {path}")
+    seen = {}
+    for row in rows:
+        key = row["normalized"]
+        if not key or seen.setdefault(key, row) != row:
+            raise ValueError(f"Incompatible variants for {key}")
+    return list(seen.values())
 
 
 def _metadata_by_word(raw_words: list[dict]) -> dict[str, list[dict]]:
@@ -96,6 +101,8 @@ def _merge_metadata_pools(*pools: dict[str, list[dict]]) -> dict[str, list[dict]
 
 
 def _materialize_augmented_words(words_path: Path, raw_words: list[dict]) -> tuple[Path, list[dict]]:
+    if raw_words and raw_words[0].get("source") == "loc6":
+        return prepare_words(words_path), raw_words
     augmented = augment_word_rows_for_answer_supply(raw_words)
     if len(augmented) == len(raw_words) and all(
         float(row.get("clue_support_score") or 0.0) <= 0.0 for row in augmented
@@ -135,14 +142,10 @@ def _rust_profile_binary_path() -> Path:
     )
 
 
-def rebuild_dictionary_profile(
-    words_path: Path,
-    *,
-    download_if_missing: bool = False,
-) -> Path:
-    if download_if_missing and not words_path.exists():
-        words_path.parent.mkdir(parents=True, exist_ok=True)
-        download_words("-", str(words_path))
+def rebuild_dictionary_profile(words_path: Path) -> Path:
+    words_path = prepare_words(words_path)
+    if not words_path.is_file():
+        raise FileNotFoundError(words_path)
     output_path = _dictionary_profile_path(words_path)
     result = subprocess.run(
         [
