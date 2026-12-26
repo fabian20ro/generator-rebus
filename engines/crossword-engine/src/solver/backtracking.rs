@@ -147,7 +147,7 @@ impl<'a> SolveState<'a> {
         let Some(bucket) = self.index.bucket(slot.length) else {
             return Vec::new();
         };
-        let mut scored: Vec<(usize, usize, f64, f64)> = Vec::with_capacity(candidates.len());
+        let mut scored: Vec<(usize, i64, f64, f64)> = Vec::with_capacity(candidates.len());
         for candidate_idx in candidates.drain(..) {
             if !self.assign_word(slot_id, candidate_idx) {
                 continue;
@@ -175,7 +175,9 @@ impl<'a> SolveState<'a> {
                 })
                 .unwrap_or(0.0);
             self.unassign_word(slot_id, candidate_idx);
-            scored.push((candidate_idx, impact, rarity, quality));
+            let excess = bucket.words[candidate_idx].min_rarity.clamp(1, 5) - 1;
+            let score = impact as i64 - i64::from(self.index.rarity_penalty) * i64::from(excess);
+            scored.push((candidate_idx, score, rarity, quality));
         }
         scored.shuffle(rng);
         scored.sort_by(|left, right| {

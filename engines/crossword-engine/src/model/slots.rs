@@ -23,8 +23,8 @@ pub fn extract_slots(grid: &[Vec<bool>]) -> Vec<Slot> {
     let cols = grid.first().map_or(0, |row| row.len());
     let mut slots = Vec::new();
     let mut slot_id = 0usize;
-    let mut cell_to_slots: std::collections::HashMap<(usize, usize), Vec<(usize, usize)>> =
-        std::collections::HashMap::new();
+    let mut cell_to_slots: std::collections::BTreeMap<(usize, usize), Vec<(usize, usize)>> =
+        std::collections::BTreeMap::new();
 
     for (r, row) in grid.iter().enumerate() {
         let mut run_start: Option<usize> = None;

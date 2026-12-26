@@ -13,6 +13,7 @@ pub struct Bucket {
 
 #[derive(Clone, Debug)]
 pub struct WordIndex {
+    pub(crate) rarity_penalty: u32,
     buckets: HashMap<usize, Bucket>,
 }
 
@@ -45,7 +46,10 @@ impl WordIndex {
                 )
             })
             .collect();
-        Self { buckets }
+        Self {
+            buckets,
+            rarity_penalty: 0,
+        }
     }
 
     pub fn bucket(&self, length: usize) -> Option<&Bucket> {

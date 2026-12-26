@@ -250,6 +250,9 @@
 
 ---
 
+### [2026-12-26] Seed replay
+Test across fresh processes. Fixed search budgets alone missed randomized hash iteration in slot intersection lists. Compare the full result excluding elapsed fields and report unmatched failures separately.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 

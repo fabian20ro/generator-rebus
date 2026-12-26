@@ -1945,3 +1945,6 @@
 Verified active export, isolated inputs, compared 180 solves and tested crossing reranking. See docs/loc6.md. Rust tests and 783 Python tests passed with offline config. No change to solver policy.
 
 Profiled grid smoke exposed compound metadata loss. Resolve each answer before definition splitting and verify IDs on the generated puzzle.
+
+### [2026-12-26] Fixed-work difficulty trial
+900 offline baseline dictionary runs. 300 matching replays. Candidate weight 5 reduced rare crossings on paired grids but lost 13/100 completions at size 11. Keep default zero. See docs/loc6.md.

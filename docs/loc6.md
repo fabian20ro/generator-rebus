@@ -117,3 +117,60 @@ and clue leakage. Randomize comparable grids between solvers of similar
 experience. Record unaided completion, time, hints and failures at crossings.
 Use those outcomes to calibrate grid-level targets independently of dictionary
 frequencies. DEX availability alone cannot measure clue quality.
+
+## Fixed-work candidate ordering trial (2026-12-26)
+
+From the repository root with the locked Python environment and Rust 1.100.1:
+
+```sh
+cargo build --release --locked --manifest-path engines/crossword-engine/Cargo.toml --bin crossword_phase1
+uv run --frozen python -m tools.grid_benchmark ~/git/word-rarity-classifier/build/loc6-work/build/rebus-handoff
+```
+
+Only baseline (76,677 keys, words SHA256 prefix 72013f0df1f7), verified
+against the handoff manifest, no profile. Private resumable files under
+`build/grid-benchmark/` keyed by binary, dictionary and settings. Use a
+fresh worktree for an independent repetition. Seeds 41 through 140 for
+each size. Six workers, one Rayon thread per process, rotating arm order.
+The benchmark runs baseline twice and candidate once. All 300 repeats
+matched (216 identical JSON successes excluding three elapsed fields,
+84 repeated no-solution outcomes). Other process errors abort the trial.
+
+CLI: `--nodes-per-template 300 --templates-per-step 32` replaces deadlines
+with a cap on assignment attempts per solve (including probes and outward
+solves) and one inward batch per black step. Incremental template probes
+and outward beam removals are separate from that batch. Ordered intersection
+traversal removes per-process hash order. The normal timed path retains
+its budgets and ranking policy. Results are not comparable to timed runs.
+
+Experimental `--rarity-penalty 5` subtracts 5 remaining crossing options per
+rarity level above 1 from the candidate ordering score. No quota, filtering
+or label change. Zero is the default. The same dictionary scores both
+outputs, so differences reflect selection including downstream template
+changes. Jaccard is the mean within-seed overlap of answer sets.
+
+|Size|Solved /100 (0 to 5)|Paired|Jaccard|Rare words %|Rare crossings %|Crossing delta pp ± SE|
+|---|---|---|---|---|---|---|
+|7|100 to 100|100|.600|58.05 to 56.14|44.18 to 40.81|-3.37 ± 1.34|
+|9|76 to 74|64|.316|50.28 to 45.63|38.63 to 32.24|-6.39 ± 1.58|
+|11|40 to 27|21|.224|49.23 to 45.20|36.05 to 32.88|-3.17 ± 2.23|
+
+Rare = level 4 or 5, both answers for crossings, each edge counted once.
+Grid means on paired successes only, SE across paired differences.
+Wall seconds include failures, startup and concurrent load.
+
+|Size|Weight|Levels 1/2/3/4/5 (%)|Unique/total|Length|2-letter count|Blacks|Seconds|
+|---|---|---|---|---|---|---|---|
+|7|0|11.30/20.94/9.71/54.98/3.07|1078/1656|5.44|1.48|3.14|1.050|
+|7|5|10.80/22.73/10.33/52.36/3.78|1117/1645|5.46|1.52|3.17|1.059|
+|9|0|12.85/27.19/9.68/46.63/3.64|1332/1819|4.91|3.34|9.16|.428|
+|9|5|14.56/30.47/9.35/42.10/3.53|1323/1819|4.93|3.25|9.02|.441|
+|11|0|11.80/27.49/11.48/45.08/4.15|712/894|4.85|5.38|15.48|.498|
+|11|5|15.37/28.24/11.19/42.25/2.95|709/892|4.84|5.48|15.57|.459|
+
+Keep weight zero. At 7, level 5 rises even though combined rarity falls.
+At 11, 19 baseline-only versus 6 candidate-only successes make the paired
+subset particularly selective. Next test a smaller weight at 9 on held-out
+seeds, with completion rate as a guardrail. Separate level 4 fallback in
+the classifier before interpreting gains as vocabulary improvements.
+Blind clue and human solving trials remain necessary.

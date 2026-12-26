@@ -166,8 +166,24 @@ fn compare_f64(left: f64, right: f64) -> Ordering {
 }
 
 fn compare_rank(
-    left: (ReverseOrd, f64, f64, ReverseOrd, ReverseOrd, f64, ReverseOrd),
-    right: (ReverseOrd, f64, f64, ReverseOrd, ReverseOrd, f64, ReverseOrd),
+    left: (
+        ReverseOrd,
+        f64,
+        f64,
+        ReverseOrd,
+        ReverseOrd,
+        f64,
+        ReverseOrd,
+    ),
+    right: (
+        ReverseOrd,
+        f64,
+        f64,
+        ReverseOrd,
+        ReverseOrd,
+        f64,
+        ReverseOrd,
+    ),
 ) -> Ordering {
     compare_f64(right.0.0, left.0.0)
         .then_with(|| compare_f64(left.1, right.1))
@@ -249,7 +265,7 @@ fn evaluate_template(
     index: &WordIndex,
     scarcity: Option<&RuntimeSizeDictionaryProfile>,
     cancel: &AtomicBool,
-    deadline: Instant,
+    deadline: Option<Instant>,
     rng: &mut StdRng,
 ) -> AttemptOutcome {
     let mut stats = SearchStats::default();
@@ -280,7 +296,7 @@ fn evaluate_template(
         settings.max_nodes,
         false,
         cancel,
-        Some(deadline),
+        deadline,
         rng,
     );
     stats.solver_nodes = solve_stats.nodes;
@@ -348,9 +364,9 @@ fn run_single_candidate(
     attempt_idx: usize,
     incremental_template: Option<&[Vec<bool>]>,
     cancel: &AtomicBool,
-    deadline: Instant,
+    deadline: Option<Instant>,
 ) -> AttemptOutcome {
-    if cancel.load(AtomicOrdering::Relaxed) || Instant::now() >= deadline {
+    if cancel.load(AtomicOrdering::Relaxed) || deadline.is_some_and(|d| Instant::now() >= d) {
         return AttemptOutcome::default();
     }
 
@@ -431,7 +447,7 @@ fn run_outward_phase(
     seed: u64,
     black_step: usize,
     current: CandidateResult,
-    deadline: Instant,
+    deadline: Option<Instant>,
     overall_stats: &mut SearchStats,
 ) -> CandidateResult {
     let outward_started_at = Instant::now();
@@ -445,7 +461,7 @@ fn run_outward_phase(
     let mut outward_round = 0usize;
 
     loop {
-        if Instant::now() >= deadline {
+        if deadline.is_some_and(|d| Instant::now() >= d) {
             overall_stats.budget_exhausted = true;
             break;
         }
@@ -479,7 +495,7 @@ fn run_outward_phase(
                     outward_removal_attempts: 1,
                     ..SearchStats::default()
                 };
-                if Instant::now() >= deadline {
+                if deadline.is_some_and(|d| Instant::now() >= d) {
                     return AttemptOutcome {
                         candidate: None,
                         stats,
@@ -560,6 +576,31 @@ pub fn run_engine(
     preparation_attempts: usize,
     step_time_budget_ms_override: Option<u64>,
 ) -> Result<EngineOutput, EngineError> {
+    run_with_options(
+        size,
+        words_path,
+        seed,
+        preparation_attempts,
+        step_time_budget_ms_override,
+        None,
+    )
+}
+
+#[derive(Clone, Copy)]
+pub struct FixedSearch {
+    pub nodes: std::num::NonZeroUsize,
+    pub templates: std::num::NonZeroUsize,
+    pub rarity_penalty: u32,
+}
+
+pub fn run_with_options(
+    size: usize,
+    words_path: &str,
+    seed: u64,
+    preparation_attempts: usize,
+    step_time_budget_ms_override: Option<u64>,
+    fixed: Option<FixedSearch>,
+) -> Result<EngineOutput, EngineError> {
     let started_at = Instant::now();
     let inward_started_at = Instant::now();
     let base_settings = settings_for_size(size).ok_or(EngineError::UnsupportedSize(size))?;
@@ -584,8 +625,13 @@ pub fn run_engine(
     let scarcity = dictionary_profile
         .as_ref()
         .and_then(|profile| profile.size(size));
-    let (settings, effort_summary) = plan_search_effort(base_settings, scarcity);
-    let index = WordIndex::new(&filtered_words);
+    let (mut settings, effort_summary) = plan_search_effort(base_settings, scarcity);
+    let mut index = WordIndex::new(&filtered_words);
+    if let Some(plan) = fixed {
+        settings.max_nodes = plan.nodes.get();
+        settings.attempt_budget = plan.templates.get();
+        index.rarity_penalty = plan.rarity_penalty;
+    }
     eprintln!(
         "dictionary profile size={} loaded={} density_gap={:.3} medium_density={:.3} long_density={:.3} base_target_blacks={} effective_max_nodes={} effective_template_attempts={} effective_min_candidates_per_slot={} positional_rarity_enabled={}",
         size,
@@ -635,12 +681,16 @@ pub fn run_engine(
             current_settings.attempt_budget,
             current_settings.step_time_budget_ms,
         );
-        let step_deadline = Instant::now()
-            + std::time::Duration::from_millis(current_settings.step_time_budget_ms.max(1));
+        let step_deadline = fixed.is_none().then(|| {
+            Instant::now()
+                + std::time::Duration::from_millis(current_settings.step_time_budget_ms.max(1))
+        });
 
         let incremental_seed = template_seed(seed, black_step, 0, SALT_INCREMENTAL_BASE);
         let mut incremental_rng = StdRng::seed_from_u64(incremental_seed);
-        let probe_nodes = (current_settings.max_nodes / 3).max(25_000);
+        let probe_nodes = fixed.map_or((current_settings.max_nodes / 3).max(25_000), |plan| {
+            plan.nodes.get()
+        });
         let min_solver_step = current_settings.target_blacks;
         let incremental_cancel = AtomicBool::new(false);
         let incremental_template = generate_incremental_template(
@@ -652,8 +702,12 @@ pub fn run_engine(
                 {
                     return false;
                 }
-                let mut probe_rng =
-                    StdRng::seed_from_u64(template_seed(seed, black_step, 0, SALT_SOLVE_GRID_PROBE));
+                let mut probe_rng = StdRng::seed_from_u64(template_seed(
+                    seed,
+                    black_step,
+                    0,
+                    SALT_SOLVE_GRID_PROBE,
+                ));
                 solve_grid(
                     template,
                     &slots,
@@ -662,7 +716,7 @@ pub fn run_engine(
                     probe_nodes,
                     false,
                     &incremental_cancel,
-                    Some(step_deadline),
+                    step_deadline,
                     &mut probe_rng,
                 )
                 .0
@@ -681,7 +735,9 @@ pub fn run_engine(
         let mut solved_in_step = 0usize;
         let mut attempt_offset = 0usize;
         let mut step_best: Option<CandidateResult> = None;
-        while Instant::now() < step_deadline && step_best.is_none() {
+        while step_best.is_none()
+            && step_deadline.map_or(attempt_offset == 0, |d| Instant::now() < d)
+        {
             let results: Vec<AttemptOutcome> = (0..attempt_budget)
                 .into_par_iter()
                 .map(|attempt_idx| {
@@ -742,10 +798,12 @@ pub fn run_engine(
                 eprintln!("outward skipped size={} reason=zero_blacks", size);
                 step_best
             } else {
-                let outward_deadline = Instant::now()
-                    + std::time::Duration::from_millis(
-                        current_settings.outward_time_budget_ms.max(1),
-                    );
+                let outward_deadline = fixed.is_none().then(|| {
+                    Instant::now()
+                        + std::time::Duration::from_millis(
+                            current_settings.outward_time_budget_ms.max(1),
+                        )
+                });
                 let optimized = run_outward_phase(
                     size,
                     current_settings,
@@ -769,7 +827,7 @@ pub fn run_engine(
             best = Some(optimized);
             break;
         }
-        if Instant::now() >= step_deadline {
+        if step_deadline.is_some_and(|d| Instant::now() >= d) {
             overall_stats.budget_exhausted = true;
         }
     }
@@ -1001,7 +1059,7 @@ mod tests {
             42,
             0,
             candidate.clone(),
-            Instant::now() + std::time::Duration::from_millis(50),
+            Some(Instant::now() + std::time::Duration::from_millis(50)),
             &mut stats,
         );
 
