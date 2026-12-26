@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from copy import deepcopy
 
 from .clue_rating import (
     append_rating_to_note,
@@ -79,6 +80,7 @@ class WorkingClue:
     history: list[ClueCandidateVersion] = field(default_factory=list)
     locked: bool = False
     word_type: str = ""
+    loc6_gender: str | None = None  # Empty for LOC verbs/adjectives, None for legacy.
 
     def active_version(self) -> ClueCandidateVersion:
         return self.best or self.current
@@ -118,6 +120,15 @@ class WorkingPuzzle:
 
 def all_working_clues(puzzle: WorkingPuzzle) -> list[WorkingClue]:
     return puzzle.horizontal_clues + puzzle.vertical_clues
+
+
+def inject_word_metadata(state: WorkingPuzzle, metadata: dict[str, dict]) -> None:
+    for clue in all_working_clues(state):
+        row = metadata.get(clue.word_normalized, {})
+        clue.word_type = row.get("word_type", "")
+        clue.word_original = row.get("original") or clue.word_original or clue.word_normalized.lower()
+        clue.loc6_gender = row["gender"] if row.get("source") == "loc6" else None
+    state.metadata["resolved_word_metadata"] = deepcopy(metadata)
 
 
 def _assessment_from_entry(entry: ClueEntry) -> ClueAssessment:

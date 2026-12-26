@@ -201,7 +201,7 @@ def apply_scored_canonical_fallbacks(
     selected: dict[WorkingClueRef, tuple[object, str, bool]] = {}
     for key, clue in target_clues.items():
         reference_clue = reference_clues.get(key)
-        if not policy(clue, reference_clue):
+        if clue.loc6_gender is not None or not policy(clue, reference_clue):
             continue
         fallback, tier_name = clue_canon.select_scored_fallback_with_detail(
             word_normalized=clue.word_normalized,

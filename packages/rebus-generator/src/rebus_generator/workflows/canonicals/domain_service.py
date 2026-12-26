@@ -184,6 +184,13 @@ def _to_int(value) -> int | None:
         return None
 
 
+def prompt_examples_for_clue(service, clue) -> list[str]:
+    # Canonicals are keyed by grid spelling, without a LOC sense identity.
+    if service is None or clue.loc6_gender is not None:
+        return []
+    return service.fetch_prompt_examples(clue.word_normalized)
+
+
 class ClueCanonService:
     def __init__(
         self,

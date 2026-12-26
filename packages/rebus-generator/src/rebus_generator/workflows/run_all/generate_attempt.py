@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
-from rebus_generator.domain.guards.definition_guards import validate_definition_text
+from rebus_generator.domain.guards.definition_guards import usable_loc_gloss, validate_definition_text
 from rebus_generator.domain.pipeline_state import WorkingPuzzle, all_working_clues, set_current_definition
 from rebus_generator.domain.puzzle_metrics import score_puzzle_state
 from rebus_generator.domain.score_helpers import _restore_best_versions
@@ -86,6 +86,7 @@ def _definition_rescue_candidates(
     word: str,
     raw_dex: str,
     uncertain_short_definition: str,
+    allow_supply: bool = True,
 ) -> list[tuple[str, str, str]]:
     candidates: list[tuple[str, str, str]] = [
         (candidate, "generate_rescue_dex", "dex_rescue")
@@ -94,10 +95,11 @@ def _definition_rescue_candidates(
             uncertain_short_definition=uncertain_short_definition,
         )
     ]
-    candidates.extend(
-        (clue.definition, "generate_rescue_answer_supply", "answer_supply")
-        for clue in valid_short_word_clues_for(word)
-    )
+    if allow_supply:
+        candidates.extend(
+            (clue.definition, "generate_rescue_answer_supply", "answer_supply")
+            for clue in valid_short_word_clues_for(word)
+        )
     deduped: list[tuple[str, str, str]] = []
     seen: set[str] = set()
     for definition, source, generated_by in candidates:
@@ -140,9 +142,12 @@ def rescue_unresolved_generated_definitions(
             word=clue.word_normalized,
             raw_dex=raw_dex,
             uncertain_short_definition=unresolved_short_defs.get(clue.word_normalized, ""),
+            allow_supply=clue.loc6_gender is None,
         ):
-            rejection = validate_definition_text(clue.word_normalized, candidate)
-            if rejection is not None:
+            if clue.loc6_gender is not None:
+                if not usable_loc_gloss(clue.word_normalized, candidate):
+                    continue
+            elif validate_definition_text(clue.word_normalized, candidate) is not None:
                 continue
             set_current_definition(
                 clue,

@@ -11,6 +11,7 @@ from rebus_generator.platform.llm.ai_clues import RewriteAttemptResult
 from rebus_generator.platform.llm.definition_referee import choose_better_clue_variant
 from rebus_generator.platform.llm.llm_dispatch import next_generation_model, run_single_model_call
 from rebus_generator.platform.llm.lm_runtime import LmRuntime
+from rebus_generator.workflows.canonicals.domain_service import prompt_examples_for_clue
 from rebus_generator.domain.pipeline_state import WorkingClue, WorkingPuzzle, all_working_clues, set_current_definition
 from rebus_generator.domain.plateau import has_plateaued
 from rebus_generator.domain.selection_engine import choose_clue_version, stable_tie_rng
@@ -150,7 +151,7 @@ def _build_pending_candidates(
         theme=theme,
         dex_defs=dex_defs,
         failure_history=failure_history,
-        existing_canonical_definitions=clue_canon.fetch_prompt_examples(clue.word_normalized) if clue_canon is not None else [],
+        existing_canonical_definitions=prompt_examples_for_clue(clue_canon, clue),
         use_hybrid=use_hybrid,
         wrong_guess=wrong_guess,
         wrong_guesses=wrong_guesses,
@@ -197,6 +198,7 @@ def _build_pending_candidates(
                 generated = facade.generate_definition(
                     client, clue.word_normalized, clue.word_original, req.theme,
                     retries=3, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                    loc6_gender=clue.loc6_gender,
                     existing_canonical_definitions=req.existing_canonical_definitions,
                     model=model.model_id
                 )
@@ -210,6 +212,7 @@ def _build_pending_candidates(
                     clue.current.definition, req.wrong_guess, wrong_guesses=req.wrong_guesses or None,
                     rating_feedback=req.rating_feedback, bad_example_definition=req.bad_example_definition,
                     bad_example_reason=req.bad_example_reason, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                    loc6_gender=clue.loc6_gender,
                     existing_canonical_definitions=req.existing_canonical_definitions,
                     failure_history=req.failure_history or None, model=model.model_id, return_diagnostics=True
                 )
@@ -226,6 +229,7 @@ def _build_pending_candidates(
                     fresh = facade.generate_definition(
                         client, clue.word_normalized, clue.word_original, req.theme,
                         retries=3, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                        loc6_gender=clue.loc6_gender,
                         existing_canonical_definitions=req.existing_canonical_definitions,
                         model=model.model_id
                     )
@@ -392,7 +396,7 @@ def rewrite_session_prepare_round(session: RewriteSession) -> RewriteRoundState 
             theme=session.theme,
             dex_defs=session.dex.get(clue.word_normalized, clue.word_original) or "",
             failure_history=failure_history,
-            existing_canonical_definitions=session.clue_canon.fetch_prompt_examples(clue.word_normalized) if session.clue_canon is not None else [],
+            existing_canonical_definitions=prompt_examples_for_clue(session.clue_canon, clue),
             use_hybrid=use_hybrid,
             wrong_guess=clue.current.assessment.wrong_guess,
             wrong_guesses=list(clue.current.assessment.verify_candidates),
@@ -452,6 +456,7 @@ def rewrite_session_prepare_round(session: RewriteSession) -> RewriteRoundState 
                     generated = facade.generate_definition(
                         session.client, clue.word_normalized, clue.word_original, req.theme,
                         retries=3, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                        loc6_gender=clue.loc6_gender,
                         existing_canonical_definitions=req.existing_canonical_definitions,
                         model=model.model_id
                     )
@@ -466,6 +471,7 @@ def rewrite_session_prepare_round(session: RewriteSession) -> RewriteRoundState 
                         clue.current.definition, req.wrong_guess, wrong_guesses=req.wrong_guesses or None,
                         rating_feedback=req.rating_feedback, bad_example_definition=req.bad_example_definition,
                         bad_example_reason=req.bad_example_reason, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                        loc6_gender=clue.loc6_gender,
                         existing_canonical_definitions=req.existing_canonical_definitions,
                         failure_history=req.failure_history or None, model=model.model_id, return_diagnostics=True
                     )
@@ -483,6 +489,7 @@ def rewrite_session_prepare_round(session: RewriteSession) -> RewriteRoundState 
                         fresh = facade.generate_definition(
                             session.client, clue.word_normalized, clue.word_original, req.theme,
                             retries=3, word_type=clue.word_type, dex_definitions=req.dex_defs,
+                            loc6_gender=clue.loc6_gender,
                             existing_canonical_definitions=req.existing_canonical_definitions,
                             model=model.model_id
                         )

@@ -33,6 +33,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
+from html import unescape
 from pathlib import Path
 
 from rebus_generator.domain.diacritics import normalize
@@ -229,6 +230,47 @@ def parse_definitions_from_html(html: str) -> list[str]:
             seen.add(d)
             result.append(d)
     return result
+
+
+def identity_definitions(html: str, word: str, pos: str, gender: str) -> tuple[str, list[str]]:
+    expected = {
+        "V": "verb",
+        "A": "adjectiv",
+        "N": {
+            "F": "substantiv feminin",
+            "M": "substantiv masculin",
+            "N": "substantiv neutru",
+        }.get(gender),
+    }[pos]
+    definitions = []
+    matched = False
+    status = "unverified"
+    # Accept only the cached dexonline tree layout. Raw dictionary blocks
+    # elsewhere on the page do not establish which lemma owns a definition.
+    for section in html.split('<h3 class="tree-heading">')[1:]:
+        heading, sep, body = section.partition("</h3>")
+        name, marker, label = heading.partition('<span class="tree-pos-info">')
+        if not sep or not marker:
+            continue
+        name = re.split(r'<span class="tree-inflected-form">|<sup', name)[0]
+        if unescape(re.sub("<[^>]+>", "", name)).strip() != word:
+            continue
+        if not expected or label.partition("</span>")[0].strip() != expected:
+            if status == "unverified":
+                status = "incompatible_heading"
+            continue
+        if matched:
+            return "ambiguous", []
+        matched = True
+        status = "no_definition"
+        body = re.split(r"<h[1-6]\b", body, maxsplit=1, flags=re.I)[0]
+        parser = _DefinitionExtractor()
+        parser.feed(body)
+        definitions.extend(parser.tree_definitions)
+    direct = [d for d in dict.fromkeys(definitions) if not _extract_redirect_target(d)]
+    if definitions and not direct:
+        return "redirect_only", []
+    return ("compatible", direct[:_MAX_DEFS]) if direct else (status, [])
 
 
 def _html_yields_definitions(html: str | None) -> bool:
@@ -432,7 +474,7 @@ def _local_cache_path(cache_dir: Path | None, normalized: str) -> Path | None:
     return cache_dir / f"{normalized}.json"
 
 
-def _local_lookup_single(cache_dir: Path | None, normalized: str) -> tuple[str | None, bool]:
+def _local_lookup_single(cache_dir: Path | None, normalized: str, *, strict: bool = False) -> tuple[str | None, bool]:
     path = _local_cache_path(cache_dir, normalized)
     if path is None or not path.exists():
         return None, False
@@ -440,9 +482,11 @@ def _local_lookup_single(cache_dir: Path | None, normalized: str) -> tuple[str |
         data = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return None, False
+    if strict and data.get("word") != normalized:
+        return None, True
     html = data.get("html") or ""
     if data.get("status") != "ok" or not html:
-        if _html_yields_definitions(html):
+        if not strict and _html_yields_definitions(html):
             return html, True
         if _is_expired(data.get("fetched_at")):
             return None, False
@@ -486,6 +530,7 @@ class DexProvider:
         self._local_cache_dir = Path(local_cache_dir) if local_cache_dir is not None else None
         # L1: normalized word -> formatted definitions string (or None for known-missing)
         self._memory: dict[str, str | None] = {}
+        self._identities: dict[str, tuple[str, str, str]] = {}
         self._uncertain_short_definitions: dict[str, dict[str, str]] = {}
 
     # -- Public API --------------------------------------------------------
@@ -498,6 +543,8 @@ class DexProvider:
         norm = normalize(word)
 
         # L1: in-memory
+        if norm in self._identities and original and original.casefold() != self._identities[norm][0].casefold():
+            return None
         if norm in self._memory:
             return self._memory[norm]
 
@@ -514,7 +561,7 @@ class DexProvider:
                 return combined
 
         # L2: local disk cache
-        html, found = _local_lookup_single(self._local_cache_dir, norm)
+        html, found = _local_lookup_single(self._local_cache_dir, norm, strict=norm in self._identities)
         if found:
             return self._parse_and_cache(norm, html)
 
@@ -546,7 +593,7 @@ class DexProvider:
             if resolved_parts:
                 return "\n".join(resolved_parts)
 
-        html, found = _local_lookup_single(self._local_cache_dir, norm)
+        html, found = _local_lookup_single(self._local_cache_dir, norm, strict=norm in self._identities)
         if found:
             return self._parse_and_cache(norm, html)
 
@@ -591,7 +638,7 @@ class DexProvider:
         # L2 local disk cache
         remaining: list[str] = []
         for norm in to_query:
-            html, found = _local_lookup_single(self._local_cache_dir, norm)
+            html, found = _local_lookup_single(self._local_cache_dir, norm, strict=norm in self._identities)
             if found:
                 self._parse_and_cache(norm, html)
             else:
@@ -652,6 +699,9 @@ class DexProvider:
         """
         from rebus_generator.domain.pipeline_state import all_working_clues
         dex = create_provider()
+        for key, row in getattr(puzzle, "metadata", {}).get("resolved_word_metadata", {}).items():
+            if row.get("source") == "loc6":
+                dex._identities[key] = (row["original"], row["word_type"], row["gender"])
         clues = list(all_working_clues(puzzle))
         if clues:
             words: list[str] = []
@@ -674,8 +724,11 @@ class DexProvider:
         if not html:
             self._memory[norm] = None
             return None
-        defs = parse_definitions_from_html(html)
-        defs = self._expand_redirect_definitions(norm, defs)
+        if norm in self._identities:
+            _, defs = identity_definitions(html, *self._identities[norm])
+        else:
+            defs = parse_definitions_from_html(html)
+            defs = self._expand_redirect_definitions(norm, defs)
         if defs:
             formatted = _format_definitions(defs)
             self._memory[norm] = formatted
@@ -722,6 +775,8 @@ class DexProvider:
         return expanded
 
     def _lookup_plain_definitions(self, norm: str, original: str) -> list[str]:
+        if norm in self._identities:
+            return []
         if norm in self._memory and self._memory[norm]:
             return [
                 line[2:].strip()

@@ -149,6 +149,11 @@ def _last_word(text: str) -> str:
     return tokens[-1].lower() if tokens else ""
 
 
+def usable_loc_gloss(word: str, definition: str) -> bool:
+    """Direct DEX rescue must fit without cutting away a qualifier."""
+    return len(definition) <= 200 and not has_prompt_residue(definition) and validate_definition_text(word, definition) is None
+
+
 def validate_definition_text(word: str, definition: str) -> str | None:
     details = validate_definition_text_with_details(word, definition)
     return details.reason if details is not None else None

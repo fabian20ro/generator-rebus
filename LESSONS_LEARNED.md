@@ -265,6 +265,9 @@ Freeze costs on earlier seeds, count baseline grids once and compare both comple
 ### [2026-12-26] Answer uniqueness
 An answer repeated within one grid invalidates it, even across directions or senses. Historical reuse across grids is a separate ranking concern. Force may bypass verification, never answer uniqueness.
 
+### [2026-12-27] DEX identity
+Bind spelling, POS and gender before prefetch, not at rewrite time. A normalized key locates a page but cannot identify its entry. Check prompt examples and fallback paths as well as DEX retrieval.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 
