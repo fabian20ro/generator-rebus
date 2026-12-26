@@ -586,11 +586,12 @@ pub fn run_engine(
     )
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct FixedSearch {
     pub nodes: std::num::NonZeroUsize,
     pub templates: std::num::NonZeroUsize,
     pub rarity_penalty: u32,
+    pub repeat_costs: std::collections::HashMap<String, u32>,
 }
 
 pub fn run_with_options(
@@ -627,7 +628,9 @@ pub fn run_with_options(
         .and_then(|profile| profile.size(size));
     let (mut settings, effort_summary) = plan_search_effort(base_settings, scarcity);
     let mut index = WordIndex::new(&filtered_words);
+    let timed = fixed.is_none();
     if let Some(plan) = fixed {
+        index.repeat_costs = plan.repeat_costs;
         settings.max_nodes = plan.nodes.get();
         settings.attempt_budget = plan.templates.get();
         index.rarity_penalty = plan.rarity_penalty;
@@ -681,16 +684,18 @@ pub fn run_with_options(
             current_settings.attempt_budget,
             current_settings.step_time_budget_ms,
         );
-        let step_deadline = fixed.is_none().then(|| {
+        let step_deadline = timed.then(|| {
             Instant::now()
                 + std::time::Duration::from_millis(current_settings.step_time_budget_ms.max(1))
         });
 
         let incremental_seed = template_seed(seed, black_step, 0, SALT_INCREMENTAL_BASE);
         let mut incremental_rng = StdRng::seed_from_u64(incremental_seed);
-        let probe_nodes = fixed.map_or((current_settings.max_nodes / 3).max(25_000), |plan| {
-            plan.nodes.get()
-        });
+        let probe_nodes = if timed {
+            (current_settings.max_nodes / 3).max(25_000)
+        } else {
+            current_settings.max_nodes
+        };
         let min_solver_step = current_settings.target_blacks;
         let incremental_cancel = AtomicBool::new(false);
         let incremental_template = generate_incremental_template(
@@ -798,7 +803,7 @@ pub fn run_with_options(
                 eprintln!("outward skipped size={} reason=zero_blacks", size);
                 step_best
             } else {
-                let outward_deadline = fixed.is_none().then(|| {
+                let outward_deadline = timed.then(|| {
                     Instant::now()
                         + std::time::Duration::from_millis(
                             current_settings.outward_time_budget_ms.max(1),

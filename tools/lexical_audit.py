@@ -238,7 +238,8 @@ def audit(folder, morph, dex, runs):
         inventory[key] = row
 
     def grids(size):
-        for seed in range(41, 41 + config["count"]):
+        first = config.get("first", 41)
+        for seed in range(first, first + config["count"]):
             trial = json.loads((runs / f"{size}-{seed}.json").read_bytes())
             base = trial["base"]["grid"]
             compare(base, trial["replay"]["grid"], trial["candidate"]["grid"])
@@ -262,7 +263,15 @@ def audit(folder, morph, dex, runs):
         collision_uses=dict(uses),
         config={
             k: config[k]
-            for k in ("words", "binary", "count", "nodes", "templates", "workers")
+            for k in (
+                "words",
+                "binary",
+                "count",
+                "nodes",
+                "templates",
+                "workers",
+                "first",
+            )
             if k in config
         },
         conflict_axes=dict(axes),

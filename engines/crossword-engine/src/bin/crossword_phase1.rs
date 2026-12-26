@@ -20,6 +20,14 @@ struct Args {
     /// Cost in remaining crossing choices per rarity level above 1.
     #[arg(long, requires = "nodes_per_template")]
     rarity_penalty: Option<u32>,
+    /// Offline JSON map from normalized answers to nonnegative crossing costs.
+    #[arg(long, requires="nodes_per_template",value_parser=read_costs)]
+    repeat_costs: Option<std::collections::HashMap<String, u32>>,
+}
+
+fn read_costs(path: &str) -> Result<std::collections::HashMap<String, u32>, String> {
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    serde_json::from_slice(&data).map_err(|e| e.to_string())
 }
 
 fn main() {
@@ -36,6 +44,7 @@ fn main() {
                 nodes: n,
                 templates: t,
                 rarity_penalty: args.rarity_penalty.unwrap_or_default(),
+                repeat_costs: args.repeat_costs.unwrap_or_default(),
             }),
     ) {
         Ok(output) => {

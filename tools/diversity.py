@@ -1,15 +1,14 @@
 """Paired offline reranking of fixed-work baseline grids."""
 
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
-from statistics import mean
 
 from rebus_generator.platform.io.loc6 import verified_files
-from tools.grid_benchmark import BINARY, SIZES, solve
+from tools.grid_benchmark import BINARY, SIZES, solve, describe
 
 
 def select_series(pools, penalty):
@@ -27,30 +26,6 @@ def select_series(pools, penalty):
             seen.update({w["normalized"] for w in winner["words"]})
         result.append(winner)
     return result
-
-
-def describe(series):
-    grids = [g for g in series if g is not None]
-    counts = defaultdict(Counter)
-    for grid in grids:
-        for w in grid["words"]:
-            key = w["normalized"]
-            counts[len(key)][key] += 1
-    by_length = {
-        n: dict(distinct=len(c), total=c.total(), peak=max(c.values()))
-        for n, c in counts.items()
-    }
-    return dict(
-        solved=len(grids),
-        by_length=by_length,
-        peak=max((v["peak"] for v in by_length.values()), default=0),
-        distinct=sum(v["distinct"] for v in by_length.values()),
-        total=sum(v["total"] for v in by_length.values()),
-        **{
-            k: mean(g["quality"][k] for g in grids) if grids else None
-            for k in ("score", "average_rarity")
-        },
-    )
 
 
 def compare_pools(pools):
