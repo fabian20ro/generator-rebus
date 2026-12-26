@@ -46,18 +46,18 @@ evidence stays unknown. Finite verb evidence cannot validate infinitives.
 DEX requires the same cache key, original spelling ignoring case only,
 exact tree headword, simple POS label and noun gender with a parsed
 definition in that section. Unsupported HTML, qualified POS labels and
-missing cache files do not establish absence from DEX. 7,580 compatible
-keys, 7,443 with multiple distinct definition texts. Neither counts senses
+missing cache files do not establish absence from DEX. 7,573 compatible
+keys, 5,281 with multiple distinct definition texts. Neither counts senses
 nor verifies a clue. Review the intended sense manually.
 
 ## Grid exposure
 
 |Size|Solved /100|Answers|Distinct|Compatible DEX|Cache identity mismatch|Both unsupported / crossings|
 |---|---:|---:|---:|---:|---:|---:|
-|7|100|1,656|1,078|657|215|2,079 / 4,385|
+|7|100|1,656|1,078|656|215|2,084 / 4,385|
 |9|76|2,156|1,543|1,061|302|1,985 / 5,133|
 |11|40|1,691|1,271|814|241|1,594 / 4,029|
-|All|216|5,503|3,339|2,532|758|5,658 / 13,547|
+|All|216|5,503|3,339|2,531|758|5,663 / 13,547|
 
 1,938 occurrences lack a cache file. Of 1,645 answers of length 2–3,
 366 lack compatible local evidence. Unsupported crossings count each edge
@@ -70,5 +70,60 @@ ignores letter constraints and feasibility. It is not a significance test.
 
 Next: manually review the 11 distinct flagged forms behind 21 occurrences
 and inspect cache spelling mismatches before using DEX to score anything.
-Test a soft repetition penalty against held-out seeds with completion rate
-and diversity by length as guardrails. No blocklists or policy changes.
+No blocklists or policy changes.
+
+## Cache collision review
+
+The audit now stops each definition section at the next heading, excluding
+etymologies. The strict figures above reflect this correction. The original
+7,580 compatible keys included seven without definition evidence under this
+rule. Multiple texts are especially sensitive to etymology leakage.
+
+The same audit command also inspects pages with mismatched original spelling.
+Require the correct normalized cache key, exact LOC heading and POS/gender,
+and definition text before the next heading. Keep the original strict
+collision status. Never substitute a page wholesale or rewrite the cache.
+
+|Evidence|Inventory keys|Selected keys|Occurrences|
+|---|---:|---:|---:|
+|Exact tree|2,235|346|643|
+|Incompatible label|45|13|15|
+|No definition|2|1|1|
+|Unavailable|15|2|15|
+|Unverified|372|63|84|
+
+Potential coverage rises from 2,531 to 3,174 of 5,503 answer occurrences
+(46.0% to 57.7%). Review the individual tree and sense before use.
+The remaining 115 occurrences do not justify relaxed spelling checks.
+
+## Diversity on held-out seeds
+
+Build the locked release binary as in [the fixed-work trial](loc6.md).
+With D from above, run:
+
+```sh
+.venv/bin/python -m tools.diversity "$D"
+```
+
+Private results in build/diversity/ keyed by binary, dictionary and budgets.
+Use a fresh worktree for an independent run. Same binary (280477864662)
+and baseline as above. Six workers, one Rayon thread per solve, no profile,
+300 nodes per solve, 32 templates per step, no rarity penalty. Pair seeds
+141–142 through 339–340 in order at each size. Both policies see identical
+pairs, keep a sole solution, prefer fewer black cells, then maximize raw
+quality minus 0 or 2 points per earlier selected grid containing each answer.
+First seed wins ties. Each policy starts a fresh history per size.
+
+|Size|Solved /100|Two solutions|Equal blacks|Switched|Distinct / total (0 to 2)|Peak uses|Mean score|Mean rarity|
+|---|---:|---:|---:|---:|---|---|---|---|
+|7|100|100|51|8|882 to 910 / 1630|43 to 43|1087.11 to 1086.52|3.118 to 3.137|
+|9|91|53|17|4|1825 to 1827 / 2539|61 to 58|1067.75 to 1066.97|3.047 to 3.057|
+|11|53|11|3|0|1603 to 1603 / 2235|44 to 44|1025.87 unchanged|3.044 unchanged|
+
+At 7, distinct two-letter keys rose from 12 to 14 and three-letter keys
+from 80 to 85. At 9 these changed from 28 to 28 and 210 to 209. See
+summary.json for all lengths. Completion parity follows by construction:
+two solves per pool, not a comparison with single-solve throughput.
+Only three 11x11 pools allowed any intervention. This single ordered series
+does not support rollout. Next measure alternatives within a fixed template
+before increasing penalties. Keep DEX evidence independent of ranking.

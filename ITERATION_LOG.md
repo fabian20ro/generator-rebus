@@ -1951,3 +1951,6 @@ Profiled grid smoke exposed compound metadata loss. Resolve each answer before d
 
 ### [2026-12-26] Lexical exposure
 Audited 87,111 IDs and 5,503 baseline answers offline. 21 morphology flags, 758 cache identity mismatches. See docs/lexical-audit.md. No generator changes.
+
+### [2026-12-26] DEX collision review and diversity
+643/758 occurrences with exact tree evidence. Held-out 600 solves, 12 reranking switches. No rollout. See docs/lexical-audit.md.

@@ -57,6 +57,42 @@ def test_only_definitions_under_exact_headword_pos_and_gender_count():
     assert dex_support(entry, "CASA", "casa", "V", "") == ("cache_collision", 0)
 
 
+def test_collision_review_requires_exact_tree_and_preserves_strict_status():
+    from tools.lexical_audit import collision_review, dex_support
+
+    entry = dict(
+        word="CASA",
+        original="casa",
+        status="ok",
+        html=(
+            '<h3 class="tree-heading">casă<span class="tree-pos-info">substantiv feminin</span></h3>'
+            '<div class="tree-body"><span class="tree-def html">O locuință.</span></div>'
+        ),
+    )
+    args = (entry, "CASA", "casă", "N", "F")
+    assert collision_review(*args) == "exact_tree"
+    assert dex_support(*args) == ("cache_collision", 0)
+    assert collision_review(*args[:-1], "M") == "incompatible_heading"
+    entry["word"] = "CAS"
+    assert collision_review(*args) == "wrong_key"
+
+
+def test_review_does_not_borrow_a_definition_from_a_different_heading():
+    from tools.lexical_audit import collision_review
+
+    entry = dict(
+        word="CASA",
+        original="casa",
+        status="ok",
+        html=(
+            '<h3 class="tree-heading">casă<span class="tree-pos-info">substantiv feminin</span></h3>'
+            '<div class="tree-body"></div><h3 class="tree-heading other">casa</h3>'
+            '<div class="tree-body"><span class="tree-def html">A anula.</span></div>'
+        ),
+    )
+    assert collision_review(entry, "CASA", "casă", "N", "F") == "no_definition"
+
+
 def test_exposure_counts_each_crossing_once_and_preserves_unselected_keys():
     from tools.lexical_audit import exposure
 
@@ -82,6 +118,7 @@ def test_exposure_counts_each_crossing_once_and_preserves_unselected_keys():
     assert result["solved"] == 2
     assert result["repeated_keys"] == 2
     assert inventory["CC"]["uses"] == 0
+
     grid["words"][0]["original"] = "other"
     with pytest.raises(ValueError, match="identity"):
         exposure(inventory, [grid])
@@ -144,7 +181,13 @@ def test_audit_checks_snapshot_and_keeps_lexical_data_private(tmp_path):
                 {arm: dict(grid=None) for arm in ("base", "replay", "candidate")}
             )
         )
+    (dex / "CASA.json").write_text(
+        json.dumps(dict(word="CASA", original="casa", status="ok", html=""))
+    )
     summary, private = audit(root, morph, dex, tmp_path)
+    assert summary["collision_keys"] == {"unverified": 1}
+    assert summary["collision_uses"] == {}
+    assert private["CASA"]["collision_review"] == "unverified"
     assert summary["conflicts"] == 1
     assert summary["conflict_axes"] == {"gender": 1, "level": 1}
     assert "CASA" not in json.dumps(summary)

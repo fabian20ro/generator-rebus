@@ -256,6 +256,9 @@ Test across fresh processes. Fixed search budgets alone missed randomized hash i
 ### [2026-12-26] LOC snapshots
 Independent exports can cover the same inventory under different numeric IDs. Compare spelling/POS/gender multisets and leave duplicate identities unresolved. Indicative evidence cannot disprove a crossword infinitive.
 
+### [2026-12-26] DEX tree boundaries
+Etymology sections reuse definition markup. Stop at the next heading before counting definition texts. Keep cache identity and tree evidence separate.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 
