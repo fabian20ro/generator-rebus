@@ -268,6 +268,9 @@ An answer repeated within one grid invalidates it, even across directions or sen
 ### [2026-12-27] DEX identity
 Bind spelling, POS and gender before prefetch, not at rewrite time. A normalized key locates a page but cannot identify its entry. Check prompt examples and fallback paths as well as DEX retrieval.
 
+### [2026-12-27] Decision controls
+Check meaning and style separately. Decision preferred a scrambled Romanian phrase to natural word order even while separating all three wrong meanings. Do not equate reference agreement with solver success.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 

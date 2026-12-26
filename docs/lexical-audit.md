@@ -257,3 +257,4 @@ These are coverage counts, not a count of previously incorrect answers.
 Without sense IDs, sense_verified remains false. For the next evaluation,
 blind reviewers to the generation policy and label intended sense, agreement,
 naturalness and answer leakage separately, including no-context cases.
+See the [Muse and Decision pilot](clue-pilot.md) for initial paired results.

@@ -1963,3 +1963,6 @@ Reject duplicate normalized answers at render, quality gate and upload. 900 offl
 
 ### [2026-12-27] LOC definition identity
 Bound LOC metadata before DEX and excluded unscoped examples and fallback guesses. Offline audit: 2,812/5,503 occurrences with compatible context, 2,458 with a locally eligible gloss. No model evaluation or production writes. See docs/lexical-audit.md.
+
+### [2026-12-27] Muse and Decision pilot
+Six paired local generations with and without scoped glosses. Five complete pairs, meaning +0.636, style +0.026. Style controls 2/3. No rollout. See docs/clue-pilot.md.
