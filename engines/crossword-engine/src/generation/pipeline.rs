@@ -592,6 +592,7 @@ pub struct FixedSearch {
     pub templates: std::num::NonZeroUsize,
     pub rarity_penalty: u32,
     pub repeat_costs: std::collections::HashMap<String, u32>,
+    pub repeat_ties_only: bool,
 }
 
 pub fn run_with_options(
@@ -631,6 +632,7 @@ pub fn run_with_options(
     let timed = fixed.is_none();
     if let Some(plan) = fixed {
         index.repeat_costs = plan.repeat_costs;
+        index.repeat_ties_only = plan.repeat_ties_only;
         settings.max_nodes = plan.nodes.get();
         settings.attempt_budget = plan.templates.get();
         index.rarity_penalty = plan.rarity_penalty;

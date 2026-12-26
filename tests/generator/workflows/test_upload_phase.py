@@ -75,6 +75,14 @@ class _Client:
 class UploadPhaseTests(unittest.TestCase):
     @patch("rebus_generator.workflows.generate.upload.SUPABASE_SERVICE_ROLE_KEY", "test-key")
     @patch("rebus_generator.workflows.generate.upload.SUPABASE_URL", "https://example.supabase.co")
+    def test_force_cannot_upload_duplicate_grid_answers_across_directions(self):
+        puzzle = SimpleNamespace(title="Test", grid=[list("AB"),list("BC")],
+                                 horizontal_clues=[], vertical_clues=[])
+        with self.assertRaisesRegex(ValueError, "duplicate grid answer: AB"):
+            upload_puzzle(puzzle, force=True)
+
+    @patch("rebus_generator.workflows.generate.upload.SUPABASE_SERVICE_ROLE_KEY", "test-key")
+    @patch("rebus_generator.workflows.generate.upload.SUPABASE_URL", "https://example.supabase.co")
     def test_upload_rejects_unknown_verification_state(self):
         puzzle = SimpleNamespace(
             title="Test",
@@ -367,7 +375,7 @@ class UploadPhaseTests(unittest.TestCase):
         mock_create_client.return_value = client
         mock_slots_with_words.return_value = [
             (SimpleNamespace(direction="H", start_row=0, start_col=0), "A"),
-            (SimpleNamespace(direction="V", start_row=0, start_col=0), "A"),
+            (SimpleNamespace(direction="V", start_row=0, start_col=0), "B"),
         ]
         mock_store = mock_store_cls.return_value
         mock_store.build_clue_definition_payload.side_effect = lambda *, canonical_definition_id, **kwargs: {
@@ -384,7 +392,7 @@ class UploadPhaseTests(unittest.TestCase):
             SimpleNamespace(
                 canonical_definition_id="canon-reused",
                 action="reuse_exact",
-                canonical_definition="Prima literă verticală",
+                canonical_definition="A doua literă",
                 decision_note=None,
                 created_new=False,
             ),
@@ -403,9 +411,9 @@ class UploadPhaseTests(unittest.TestCase):
             ],
             vertical_clues=[
                 SimpleNamespace(
-                    word_normalized="A",
-                    word_original="a",
-                    definition="Prima literă verticală",
+                    word_normalized="B",
+                    word_original="b",
+                    definition="A doua literă",
                     verified=True,
                 )
             ],

@@ -1957,3 +1957,6 @@ Audited 87,111 IDs and 5,503 baseline answers offline. 21 morphology flags, 758 
 
 ### [2026-12-26] Frozen repetition costs during fill
 900 fixed-work runs, 300 matching baseline replays. 498 to 478 historical uses on paired successes. Size 7 gained diversity but increased rare crossings. No default policy change.
+
+### [2026-12-26] Answer uniqueness and guarded ties
+Reject duplicate normalized answers at render, quality gate and upload. 900 offline runs, 11 guarded rejections and only four changed answer lists. Keep timed ranking unchanged.

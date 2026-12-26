@@ -11,6 +11,7 @@ from rebus_generator.platform.io.markdown_io import write_filled_grid
 from rebus_generator.domain.quality import QualityReport
 from rebus_generator.platform.io.runtime_logging import log
 from rebus_generator.platform.io.loc6 import prepare_words
+from rebus_generator.domain.slot_extractor import duplicate_answer
 
 @dataclass
 class Candidate:
@@ -194,6 +195,8 @@ def _render_markdown_from_rust_payload(
     slots_payload: list[dict],
     words_payload: list[dict],
 ) -> str:
+    if duplicate := duplicate_answer(w["normalized"] for w in words_payload):
+        raise ValueError(f"duplicate grid answer: {duplicate}")
     size = len(template)
     grid_out: list[list[str | None]] = []
     for row_index in range(size):

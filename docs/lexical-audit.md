@@ -173,3 +173,47 @@ limit the benefit. At 11 each arm solved four cases missed by the other.
 Keep the default unchanged. Next test a tie-only preference on fresh seeds
 at size 7 with rare crossings as a guardrail. Do not compare absolute
 completion rates with the two-attempt reranking trial.
+
+## Uniqueness and guarded ties
+
+Within one grid a repeated answer is invalid, regardless of direction,
+definition, or sense. Compare normalized grid letters, including each part
+of a compound clue. Rust already excludes used answers. The bridge now
+rejects duplicates before rendering clues, the quality gate checks clue
+answers, and upload checks actual slots even with force. Repeated words
+in the prose of different definitions are not repeated answers.
+
+Across grids repetition remains a preference. Rebuild the release engine
+and reuse the original RUN (41–140) and D from above:
+
+```sh
+.venv/bin/python -m tools.grid_benchmark "$D" --history "$RUN" --guarded-ties
+```
+
+Seeds 441–540. Rust flag --repeat-ties-only requires --repeat-costs.
+Prefer lower historical cost only after equal crossing impact, positional
+surprisal and definability. Remaining ties use the existing seeded shuffle.
+The offline selector compares complete grids because later assignments
+can introduce new rare crossings. Keep the baseline on candidate failure
+or any increase in count OR fraction of edges joining two level 4–5
+answers. Without a baseline only accept zero rare crossings.
+
+Seed files retain raw candidate results. The report and diversity.json use
+the guarded choice. Candidate seconds include both solves, excluding the
+independent baseline replay. Completion parity is a fallback property,
+not evidence of equal search efficiency. No timed ranking change.
+
+|Size|Baseline / raw / guarded solved|Rejected raw|Changed answer lists|Historical uses|Peak|Rare crossing share|
+|---|---|---:|---:|---|---:|---|
+|7|100 / 100 / 100|2|0|178 to 178|51|38.93% to 38.93%|
+|9|80 / 79 / 80|4|3|232 to 230|59|36.00% to 35.94%|
+|11|30 / 32 / 30|5|1|138 to 139|23|35.02% to 34.93%|
+
+All 300 baseline replays matched. No duplicate answers in 421 successful
+baseline and raw outputs. Rejections include two size-11 candidates without
+a solved baseline. One missing size-9 candidate also fell back to baseline.
+In diversity.json the guard.choices array names the selected raw arm (or
+null for no solution) in ascending seed order. Distinct answers by size:
+1,037 unchanged, 1,616 to 1,615, 973 unchanged. Peak uses never changed.
+The guard prevented regressions but roughly doubled solve cost for one
+fewer historical use across 210 grids. Keep this policy experimental.

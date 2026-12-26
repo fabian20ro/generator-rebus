@@ -14,7 +14,7 @@ from rebus_generator.platform.io.clue_logging import clue_label_from_row, log_ca
 from rebus_generator.platform.io.markdown_io import parse_markdown
 from rebus_generator.platform.io.runtime_logging import log
 from rebus_generator.platform.llm.lm_runtime import LmRuntime
-from rebus_generator.domain.slot_extractor import Slot, extract_slots
+from rebus_generator.domain.slot_extractor import Slot, duplicate_answer, extract_slots
 from rebus_generator.domain.clue_rating import (
     extract_creativity_score,
     extract_rebus_score,
@@ -94,6 +94,8 @@ def upload_puzzle(
 
     # Find word positions in the grid for clue records
     slots_with_words = _slots_with_words(puzzle.grid)
+    if duplicate := duplicate_answer(word for _, word in slots_with_words):
+        raise ValueError(f"duplicate grid answer: {duplicate}")
     if len(all_clues) != len(slots_with_words):
         raise ValueError(
             f"slot-clue mismatch: grid has {len(slots_with_words)} slots, puzzle has {len(all_clues)} clues"

@@ -1,10 +1,22 @@
 from rebus_generator.platform.io.markdown_io import parse_markdown
 import json
+import pytest
 
 from rebus_generator.platform.io.rust_bridge import (
     _materialize_augmented_words,
     _render_markdown_from_rust_payload,
 )
+
+
+def test_duplicate_grid_answer_rejected_before_rendering_clues():
+    with pytest.raises(ValueError, match="duplicate grid answer: AB"):
+        _render_markdown_from_rust_payload(
+            "test",
+            [[True, True], [True, True]],
+            [["A", "B"], ["A", "B"]],
+            [{"id": i, "direction": "H", "start_row": i, "start_col": 0} for i in range(2)],
+            [{"slot_id": i, "normalized": "AB"} for i in range(2)],
+        )
 
 
 def test_rust_payload_preserves_original_form_in_markdown():

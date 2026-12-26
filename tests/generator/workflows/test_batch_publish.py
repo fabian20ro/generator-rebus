@@ -47,6 +47,18 @@ from rebus_generator.cli.pipeline import build_parser as build_rebus_parser
 
 
 class BatchPublishTests(unittest.TestCase):
+    def test_duplicate_grid_answer_blocks_even_verified_compound_clues(self):
+        prepared = _prepared_puzzle("Test", 9.0, [])
+        self.assertTrue(_is_publishable(prepared))
+        clue = prepared.puzzle.horizontal_clues[0]
+        clue.word_normalized = "CASA - AER"
+        from copy import copy
+        other = copy(clue)
+        other.word_normalized = "casă"
+        prepared.puzzle.vertical_clues.append(other)
+        self.assertFalse(_is_publishable(prepared))
+        self.assertIn("duplicate grid answer: CASA", _describe_publishability_failure(prepared))
+
     def test_verify_failure_triggers_rewrite_even_with_high_scores(self):
         clue = ClueEntry(
             row_number=1,
@@ -765,7 +777,7 @@ class BatchPublishTests(unittest.TestCase):
                 template=[[True, True], [True, True]],
                 markdown="# Rebus\n",
             ),
-            puzzle=object(),
+            puzzle=SimpleNamespace(horizontal_clues=[], vertical_clues=[]),
             first_passed=0,
             final_passed=0,
             total=0,

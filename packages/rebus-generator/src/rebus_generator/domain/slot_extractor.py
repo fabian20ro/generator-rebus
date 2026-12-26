@@ -2,6 +2,19 @@
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from collections.abc import Iterable
+from .diacritics import normalize
+
+
+def duplicate_answer(words: Iterable[str]) -> str | None:
+    seen = set()
+    for word in words:
+        for part in word.split(" - "):
+            key = normalize(part.strip())
+            if key and key in seen:
+                return key
+            seen.add(key)
+    return None
 
 
 @dataclass
