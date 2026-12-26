@@ -21,6 +21,17 @@ def dex_support(entry, key, word, pos, gender):
         return "missing", 0
     if entry["word"] != key or (entry["original"] or "").casefold() != word.casefold():
         return "cache_collision", 0
+    return _tree_support(entry, word, pos, gender)
+
+
+def collision_review(entry, key, word, pos, gender):
+    if entry["word"] != key:
+        return "wrong_key"
+    status, _ = _tree_support(entry, word, pos, gender)
+    return "exact_tree" if status == "compatible" else status
+
+
+def _tree_support(entry, word, pos, gender):
     if entry["status"] != "ok":
         return "unavailable", 0
     expected = {
@@ -49,6 +60,7 @@ def dex_support(entry, key, word, pos, gender):
                 status = "incompatible_heading"
             continue
         status = "no_definition"
+        body = re.split(r"<h[1-6]\b", body, maxsplit=1, flags=re.I)[0]
         for fragment in re.findall(
             r'<span class="tree-def html">.*?</span>', body, re.S
         ):
@@ -205,13 +217,16 @@ def audit(folder, morph, dex, runs):
         data = path.read_bytes() if path.exists() else None
         if data is not None:
             cache_hash.update(sha256(data).digest())
-        status, count = dex_support(
+        lookup = (
             json.loads(data) if data is not None else None,
             key,
             row["original"],
             row["word_type"],
             row["gender"],
         )
+        status, count = dex_support(*lookup)
+        if status == "cache_collision":
+            row["collision_review"] = collision_review(*lookup)
         row.update(
             dex=status,
             definitions=count,
@@ -234,7 +249,17 @@ def audit(folder, morph, dex, runs):
     overall = exposure(
         inventory, (grid for group in samples.values() for grid in group)
     )
+    collisions = [r for r in rows if "collision_review" in r]
+    uses = Counter()
+    for row in collisions:
+        if row["uses"]:
+            uses[row["collision_review"]] += row["uses"]
     summary = dict(
+        collision_keys=dict(Counter(r["collision_review"] for r in collisions)),
+        selected_collision_keys=dict(
+            Counter(r["collision_review"] for r in collisions if r["uses"])
+        ),
+        collision_uses=dict(uses),
         config={
             k: config[k]
             for k in ("words", "binary", "count", "nodes", "templates", "workers")

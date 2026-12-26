@@ -104,6 +104,41 @@ def report(out):
             )
 
 
+def solve(words, size, seed, args, penalty=0):
+    start = monotonic()
+    result = subprocess.run(
+        [
+            BINARY,
+            "--size",
+            str(size),
+            "--seed",
+            str(seed),
+            "--words",
+            words,
+            "--nodes-per-template",
+            str(args.nodes),
+            "--templates-per-step",
+            str(args.templates),
+            "--rarity-penalty",
+            str(penalty),
+        ],
+        env=dict(os.environ, RAYON_NUM_THREADS="1"),
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode and not (
+        result.returncode == 1
+        and result.stderr.rstrip().endswith(
+            f"could not generate a valid filled grid for {size}x{size}"
+        )
+    ):
+        result.check_returncode()
+    return dict(
+        seconds=monotonic() - start,
+        grid=json.loads(result.stdout) if not result.returncode else None,
+    )
+
+
 def run(args):
     data = verified_files(args.root / "baseline")["words.json"]
     config = dict(
@@ -134,37 +169,8 @@ def run(args):
         arms = ["base", "replay", "candidate"]
         for i in range(3):
             arm = arms[(seed + i) % 3]
-            start = monotonic()
-            result = subprocess.run(
-                [
-                    BINARY,
-                    "--size",
-                    str(size),
-                    "--seed",
-                    str(seed),
-                    "--words",
-                    words,
-                    "--nodes-per-template",
-                    str(args.nodes),
-                    "--templates-per-step",
-                    str(args.templates),
-                    "--rarity-penalty",
-                    str(args.penalty if arm == "candidate" else 0),
-                ],
-                env=dict(os.environ, RAYON_NUM_THREADS="1"),
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode and not (
-                result.returncode == 1
-                and result.stderr.rstrip().endswith(
-                    f"could not generate a valid filled grid for {size}x{size}"
-                )
-            ):
-                result.check_returncode()
-            runs[arm] = dict(
-                seconds=monotonic() - start,
-                grid=json.loads(result.stdout) if not result.returncode else None,
+            runs[arm] = solve(
+                words, size, seed, args, args.penalty if arm == "candidate" else 0
             )
         compare(*(runs[k]["grid"] for k in arms))
         dest.with_suffix(".tmp").write_text(json.dumps(runs))
