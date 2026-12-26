@@ -1948,3 +1948,6 @@ Profiled grid smoke exposed compound metadata loss. Resolve each answer before d
 
 ### [2026-12-26] Fixed-work difficulty trial
 900 offline baseline dictionary runs. 300 matching replays. Candidate weight 5 reduced rare crossings on paired grids but lost 13/100 completions at size 11. Keep default zero. See docs/loc6.md.
+
+### [2026-12-26] Lexical exposure
+Audited 87,111 IDs and 5,503 baseline answers offline. 21 morphology flags, 758 cache identity mismatches. See docs/lexical-audit.md. No generator changes.
