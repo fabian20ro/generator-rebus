@@ -2,6 +2,7 @@
 fn fixed_search_rejects_mixed_or_partial_budgets() {
     for extra in [
         vec!["--rarity-penalty", "5"],
+        vec!["--repeat-costs", "unused"],
         vec!["--nodes-per-template", "1"],
         vec!["--templates-per-step", "1"],
         vec!["--nodes-per-template", "0", "--templates-per-step", "1"],
@@ -65,6 +66,28 @@ fn fixed_search_replays_across_processes() {
     };
     let base = run("1", &[]);
     assert_eq!(base, run("2", &["--rarity-penalty", "0"]));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("costs.json");
+    let extra = ["--repeat-costs", path.to_str().unwrap()];
+    std::fs::write(&path, "{}").unwrap();
+    assert_eq!(base, run("1", &extra));
+    let costs: std::collections::BTreeMap<_, _> = base["words"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| (w["normalized"].as_str().unwrap(), 100))
+        .collect();
+    let json = serde_json::to_string(&costs).unwrap();
+    std::fs::write(&path, json).unwrap();
+    let varied = run("1", &extra);
+    assert!(
+        varied["words"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| !costs.contains_key(w["normalized"].as_str().unwrap()))
+    );
+    assert_eq!(varied, run("2", &extra));
     let easy = run("1", &["--rarity-penalty", "100"]);
     assert!(
         easy["quality"]["average_rarity"].as_f64().unwrap()

@@ -173,10 +173,10 @@ def test_audit_checks_snapshot_and_keeps_lexical_data_private(tmp_path):
         )
     )
     (tmp_path / "config.json").write_text(
-        json.dumps(dict(count=1, words=sha256(words).hexdigest()))
+        json.dumps(dict(count=1, first=341, words=sha256(words).hexdigest()))
     )
     for size in (7, 9, 11):
-        (tmp_path / f"{size}-41.json").write_text(
+        (tmp_path / f"{size}-341.json").write_text(
             json.dumps(
                 {arm: dict(grid=None) for arm in ("base", "replay", "candidate")}
             )
@@ -185,6 +185,7 @@ def test_audit_checks_snapshot_and_keeps_lexical_data_private(tmp_path):
         json.dumps(dict(word="CASA", original="casa", status="ok", html=""))
     )
     summary, private = audit(root, morph, dex, tmp_path)
+    assert summary["config"]["first"] == 341
     assert summary["collision_keys"] == {"unverified": 1}
     assert summary["collision_uses"] == {}
     assert private["CASA"]["collision_review"] == "unverified"

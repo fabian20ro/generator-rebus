@@ -259,6 +259,9 @@ Independent exports can cover the same inventory under different numeric IDs. Co
 ### [2026-12-26] DEX tree boundaries
 Etymology sections reuse definition markup. Stop at the next heading before counting definition texts. Keep cache identity and tree evidence separate.
 
+### [2026-12-26] Historical exposure
+Freeze costs on earlier seeds, count baseline grids once and compare both completion and paired diversity. Equal success totals can hide different failed seeds.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 

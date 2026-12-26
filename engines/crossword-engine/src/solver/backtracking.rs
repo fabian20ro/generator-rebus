@@ -176,7 +176,15 @@ impl<'a> SolveState<'a> {
                 .unwrap_or(0.0);
             self.unassign_word(slot_id, candidate_idx);
             let excess = bucket.words[candidate_idx].min_rarity.clamp(1, 5) - 1;
-            let score = impact as i64 - i64::from(self.index.rarity_penalty) * i64::from(excess);
+            let repeat = self
+                .index
+                .repeat_costs
+                .get(&bucket.words[candidate_idx].normalized)
+                .copied()
+                .unwrap_or_default();
+            let score = impact as i64
+                - i64::from(self.index.rarity_penalty) * i64::from(excess)
+                - i64::from(repeat);
             scored.push((candidate_idx, score, rarity, quality));
         }
         scored.shuffle(rng);

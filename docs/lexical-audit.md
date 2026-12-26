@@ -127,3 +127,49 @@ two solves per pool, not a comparison with single-solve throughput.
 Only three 11x11 pools allowed any intervention. This single ordered series
 does not support rollout. Next measure alternatives within a fixed template
 before increasing penalties. Keep DEX evidence independent of ranking.
+
+## Repetition costs during fill
+
+Build the release binary as above. RUN is the original fixed-work benchmark
+directory (seeds 41–140), not the reranking output. Use the same handoff.
+
+```sh
+.venv/bin/python -m tools.grid_benchmark "$D" --history "${RUN:?set RUN}"
+```
+
+Verify the historical dictionary hash and baseline replays. Across all
+sizes count each normalized answer once per solved baseline grid. Discard
+failures, replay copies and the rarity arm. Freeze this history before
+evaluation. No test outcomes feed back into costs.
+
+For 216 historical grids the cost is floor(10 × grids containing answer / 216).
+Twelve keys have nonzero costs. This subtracts remaining crossing options
+during solver candidate ordering only. No exclusions or changes to grid
+quality scores. The experimental Rust flag `--repeat-costs` takes a JSON file
+mapping normalized keys to unsigned integer costs and requires fixed work.
+
+Seeds 341–440 avoid both previous trials. Same budgets as above. Each size
+has 100 independent seed pairs, one unpenalized replay per seed and no
+rarity penalty. Count completions on all attempts. Compare vocabulary only
+on joint successes. Read diversity.json under the printed build directory
+for length breakdowns, average quality and rarity. Historical uses are
+occurrences of the twelve keys. Peak counts any single answer's uses.
+The reported SE is across paired differences in historical uses per grid.
+
+|Size|Solved /100|Paired|Historical uses|Delta per grid ± SE|Peak|Distinct / total|
+|---|---|---:|---|---|---|---|
+|7|100 to 100|100|163 to 151|-0.120 ± 0.048|43 to 40|1045/1662 to 1090/1659|
+|9|77 to 75|74|221 to 214|-0.095 ± 0.075|47 to 42|1507/2097 to 1509/2097|
+|11|33 to 33|29|114 to 113|-0.034 ± 0.161|21 to 20|953/1215 to 951/1217|
+
+All 300 baseline replays matched, including 90 failures. Binary SHA256
+prefix 1c198e6e6334, costs 7371368638fa. The 203 paired successes have
+498 to 478 historical uses. At size 7 distinct two-letter keys increased
+from 17 to 20, but levels 4–5 increased from 54.95% to 55.95% and the
+share of crossings with both answers at 4–5 rose from 39.83% to 40.81%.
+At size 9 three baseline-only successes and one candidate-only success
+limit the benefit. At 11 each arm solved four cases missed by the other.
+
+Keep the default unchanged. Next test a tie-only preference on fresh seeds
+at size 7 with rare crossings as a guardrail. Do not compare absolute
+completion rates with the two-attempt reranking trial.
