@@ -15,6 +15,7 @@ from rebus_generator.domain.pipeline_state import (
     WorkingClue,
     WorkingPuzzle,
     all_working_clues,
+    inject_word_metadata as _inject_word_metadata,
     puzzle_from_working_state,
     working_puzzle_from_puzzle,
 )
@@ -105,14 +106,6 @@ def _choose_metadata_variants_for_puzzle(
             resolve_original(word.strip()) for word in clue.word_normalized.split(" - ")
         )
     return resolved
-
-
-def _inject_word_metadata(state: WorkingPuzzle, metadata: dict[str, dict]) -> None:
-    for clue in all_working_clues(state):
-        word_meta = metadata.get(clue.word_normalized, {})
-        clue.word_type = word_meta.get("word_type", "")
-        clue.word_original = word_meta.get("original") or clue.word_normalized.lower()
-    state.metadata["resolved_word_metadata"] = copy.deepcopy(metadata)
 
 
 def _preparation_attempts_for_size(size: int, requested_attempts: int) -> int:

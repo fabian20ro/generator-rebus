@@ -170,7 +170,7 @@ class GenerateJobState(JobState):
             rng=self.batch_rng,
         )
         self.working_puzzle = puzzle
-        self.dex_provider = DexProvider.for_puzzle(self.working_puzzle)
+        self.dex_provider = DexProvider.for_puzzle(self._ensure_define_state())
         self.define_done_refs = set()
         self.rewrite_session = None
         self._progress("define_initial", detail=f"attempt={self.attempt_index}/{self.effective_attempts}")
@@ -181,9 +181,7 @@ class GenerateJobState(JobState):
         if hasattr(self.working_puzzle, "horizontal_clues") and self.working_puzzle.horizontal_clues and hasattr(self.working_puzzle.horizontal_clues[0], "current"):
             return self.working_puzzle
         state = working_puzzle_from_puzzle(self.working_puzzle, split_compound=True)
-        for clue in state.horizontal_clues + state.vertical_clues:
-            word_meta = self.resolved_metadata.get(clue.word_normalized, {})
-            clue.word_type = word_meta.get("word_type", "")
+        _inject_word_metadata(state, self.resolved_metadata)
         self.working_puzzle = state
         return state
 
@@ -234,7 +232,6 @@ class GenerateJobState(JobState):
         state = self._ensure_define_state()
         self._rescue_unresolved_generated_definitions(ctx)
         _backfill_generated_model(state, PRIMARY_MODEL.display_name)
-        _inject_word_metadata(state, self.resolved_metadata)
         self.working_puzzle = state
         self.rewrite_session = RunAllRewriteSession(
             puzzle=self.working_puzzle,

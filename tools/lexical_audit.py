@@ -4,16 +4,27 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from hashlib import sha256
-from html import unescape
 import io
 import json
 from pathlib import Path
-import re
 
-from rebus_generator.platform.io.dex_cache import parse_definitions_from_html
+from rebus_generator.platform.io.dex_cache import (
+    identity_definitions,
+    parse_definitions_from_html,
+)
+from rebus_generator.domain.guards.definition_guards import usable_loc_gloss
 from rebus_generator.platform.io.loc6 import prepare_words, verified_files
 from rebus_generator.domain.diacritics import normalize
 from tools.grid_benchmark import compare, SIZES
+
+
+def review_context(html, key, word, pos, gender):
+    _, definitions = identity_definitions(html, word, pos, gender)
+    return dict(
+        legacy=len(parse_definitions_from_html(html)),
+        scoped=len(definitions),
+        usable=sum(usable_loc_gloss(key, d) for d in definitions),
+    )
 
 
 def dex_support(entry, key, word, pos, gender):
@@ -34,38 +45,8 @@ def collision_review(entry, key, word, pos, gender):
 def _tree_support(entry, word, pos, gender):
     if entry["status"] != "ok":
         return "unavailable", 0
-    expected = {
-        "V": "verb",
-        "A": "adjectiv",
-        "N": {
-            "F": "substantiv feminin",
-            "M": "substantiv masculin",
-            "N": "substantiv neutru",
-        }.get(gender),
-    }[pos]
-    definitions = set()
-    status = "unverified"
-    # Accept only the cached dexonline tree layout. Raw dictionary blocks
-    # elsewhere on the page do not establish which lemma owns a definition.
-    for section in (entry["html"] or "").split('<h3 class="tree-heading">')[1:]:
-        heading, sep, body = section.partition("</h3>")
-        name, marker, label = heading.partition('<span class="tree-pos-info">')
-        if not sep or not marker:
-            continue
-        name = re.split(r'<span class="tree-inflected-form">|<sup', name)[0]
-        if unescape(re.sub("<[^>]+>", "", name)).strip() != word:
-            continue
-        if not expected or label.partition("</span>")[0].strip() != expected:
-            if status == "unverified":
-                status = "incompatible_heading"
-            continue
-        status = "no_definition"
-        body = re.split(r"<h[1-6]\b", body, maxsplit=1, flags=re.I)[0]
-        for fragment in re.findall(
-            r'<span class="tree-def html">.*?</span>', body, re.S
-        ):
-            definitions.update(parse_definitions_from_html(fragment))
-    return ("compatible", len(definitions)) if definitions else (status, 0)
+    status, definitions = identity_definitions(entry["html"] or "", word, pos, gender)
+    return status, len(definitions)
 
 
 def morphology(source, evidence):
@@ -225,6 +206,13 @@ def audit(folder, morph, dex, runs):
             row["gender"],
         )
         status, count = dex_support(*lookup)
+        entry = lookup[0]
+        html = (
+            entry.get("html")
+            if entry and entry["status"] == "ok" and entry["word"] == key
+            else ""
+        )
+        row["context"] = review_context(html or "", *lookup[1:])
         if status == "cache_collision":
             row["collision_review"] = collision_review(*lookup)
         row.update(
@@ -256,6 +244,10 @@ def audit(folder, morph, dex, runs):
         if row["uses"]:
             uses[row["collision_review"]] += row["uses"]
     summary = dict(
+        context_uses={
+            field: sum(r["uses"] for r in rows if r["context"][field])
+            for field in ("legacy", "scoped", "usable")
+        },
         collision_keys=dict(Counter(r["collision_review"] for r in collisions)),
         selected_collision_keys=dict(
             Counter(r["collision_review"] for r in collisions if r["uses"])

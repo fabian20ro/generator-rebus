@@ -112,6 +112,17 @@ def _short_word_exclusion_note(word: str) -> str:
     )
 
 
+def _loc_instruction(word_type: str, gender: str) -> str:
+    category = WORD_TYPE_LABELS[word_type]
+    if word_type == "N":
+        category += " " + {"F": "feminin", "M": "masculin", "N": "neutru"}[gender]
+    return (
+        f"\nIdentitate LOC: {category}. Respectă grafia cu diacritice. "
+        "Definește un singur sens compatibil, fără a combina omonime. "
+        "Dacă nu poți identifica un sens sigur, răspunde [NECLAR]."
+    )
+
+
 def _build_generate_prompt(
     display_word: str,
     word: str,
@@ -119,6 +130,7 @@ def _build_generate_prompt(
     word_type: str = "",
     dex_definitions: str = "",
     model_id: str | None = None,
+    loc6_gender: str | None = None,
 ) -> str:
     required_suffix = _extract_usage_suffix_from_dex(dex_definitions)
     prompt = load_user_template("generate", model_id=model_id).format(
@@ -135,7 +147,9 @@ def _build_generate_prompt(
         prompt = prompt.replace(
             f"Lungime: {length}", f"Lungime: {length}\nCategorie gramaticală: {label}"
         )
-    hint = ENGLISH_HOMOGRAPH_HINTS.get(word.upper())
+    if loc6_gender is not None:
+        prompt += _loc_instruction(word_type, loc6_gender)
+    hint = ENGLISH_HOMOGRAPH_HINTS.get(word.upper()) if loc6_gender is None else None
     if hint:
         prompt += (
             f"\nATENȚIE: Cuvântul {word} este în limba ROMÂNĂ. "
@@ -147,7 +161,7 @@ def _build_generate_prompt(
             f"\nDefiniții DEX (referință):\n{dex_definitions}\n"
             "Folosește aceste sensuri ca bază, dar reformulează creativ pentru rebus."
         )
-    short_context = short_word_prompt_context(word)
+    short_context = short_word_prompt_context(word) if loc6_gender is None else ""
     if short_context:
         prompt += (
             "\nUnghiuri sigure pentru cuvânt scurt (referință externă):\n"
@@ -186,6 +200,7 @@ def _build_rewrite_prompt(
     dex_definitions: str = "",
     failure_history: list[tuple[str, list[str]]] | None = None,
     model_id: str | None = None,
+    loc6_gender: str | None = None,
 ) -> str:
     required_suffix = _extract_usage_suffix_from_dex(dex_definitions)
     label = WORD_TYPE_LABELS.get(word_type)
@@ -209,7 +224,9 @@ def _build_rewrite_prompt(
         usage_label_line=_build_usage_label_line(required_suffix, purpose="rewrite"),
     )
     prompt += "\nDefiniția nouă trebuie să fie completă și naturală, nu un singur cuvânt izolat."
-    hint = ENGLISH_HOMOGRAPH_HINTS.get(word.upper())
+    if loc6_gender is not None:
+        prompt += _loc_instruction(word_type, loc6_gender)
+    hint = ENGLISH_HOMOGRAPH_HINTS.get(word.upper()) if loc6_gender is None else None
     if hint:
         prompt += (
             f"\nATENȚIE: Cuvântul {word} este în limba ROMÂNĂ. "
@@ -221,7 +238,7 @@ def _build_rewrite_prompt(
             f"\nDefiniții DEX (referință):\n{dex_definitions}\n"
             "Folosește aceste sensuri ca bază, dar reformulează creativ pentru rebus."
         )
-    short_context = short_word_prompt_context(word)
+    short_context = short_word_prompt_context(word) if loc6_gender is None else ""
     if short_context:
         prompt += (
             "\nUnghiuri sigure pentru cuvânt scurt (referință externă):\n"

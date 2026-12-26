@@ -27,10 +27,11 @@ retains the identity. sense_verified=false means human review required.
 In a separate profiled 7x7 smoke test all 17 answers retained active IDs
 after parsing compound markdown rows and resolving each spelling.
 The export lacks sense IDs. Do not assign word rarity to a specific clue.
-The normal definition and verification flows use spelling and POS but normalized
-DEX/canonical caches and prompt examples can still mix senses. Avoid automated
-promotion until reviewed. The separate assessment dataset refreshes DEX and
-doesn't represent these grids.
+Generation with resolved LOC metadata now scopes DEX evidence to a single
+compatible tree. [Identity checks and limitations](lexical-audit.md#loc-definition-context)
+apply before generation and rewrite. Legacy markdown alone cannot recover
+LOC identities. Avoid automated promotion until reviewed. The separate
+assessment dataset refreshes DEX and doesn't represent these grids.
 
 ## Reproduce
 

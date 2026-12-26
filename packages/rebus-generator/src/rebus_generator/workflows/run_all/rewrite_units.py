@@ -24,7 +24,7 @@ from rebus_generator.platform.io.runtime_logging import audit, log
 from rebus_generator.platform.llm.ai_clues import RewriteAttemptResult, generate_definition, rewrite_definition
 from rebus_generator.platform.llm.llm_dispatch import initial_generation_model, next_generation_model
 from rebus_generator.platform.llm.models import PRIMARY_MODEL, SECONDARY_MODEL
-from rebus_generator.workflows.canonicals.domain_service import ClueCanonService
+from rebus_generator.workflows.canonicals.domain_service import ClueCanonService, prompt_examples_for_clue
 from rebus_generator.workflows.generate.definition_evaluation import (
     finalize_pair_rating,
     finalize_pair_verification,
@@ -317,7 +317,7 @@ class RunAllRewriteSession:
         ]
 
     def _run_generation_request(self, clue: WorkingClue, request: RewriteGenerationRequest, *, model_id: str) -> dict[str, object]:
-        existing_canonical_definitions = self.clue_canon.fetch_prompt_examples(clue.word_normalized) if self.clue_canon is not None else []
+        existing_canonical_definitions = prompt_examples_for_clue(self.clue_canon, clue)
         dex_defs = self.dex.get(clue.word_normalized, clue.word_original) or ""
         try:
             if request.strategy_label in {"fresh_only", "fresh_generate"}:
@@ -328,6 +328,7 @@ class RunAllRewriteSession:
                     self.theme,
                     retries=3,
                     word_type=clue.word_type,
+                    loc6_gender=clue.loc6_gender,
                     dex_definitions=dex_defs,
                     existing_canonical_definitions=existing_canonical_definitions,
                     model=model_id,
@@ -346,6 +347,7 @@ class RunAllRewriteSession:
                     bad_example_definition=clue.current.definition if self.round_index >= 2 else "",
                     bad_example_reason=_synthesize_failure_reason(clue) if self.round_index >= 2 else "",
                     word_type=clue.word_type,
+                    loc6_gender=clue.loc6_gender,
                     dex_definitions=dex_defs,
                     existing_canonical_definitions=existing_canonical_definitions,
                     failure_history=None,

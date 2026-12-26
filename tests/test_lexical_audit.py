@@ -188,6 +188,8 @@ def test_audit_checks_snapshot_and_keeps_lexical_data_private(tmp_path):
     assert summary["config"]["first"] == 341
     assert summary["collision_keys"] == {"unverified": 1}
     assert summary["collision_uses"] == {}
+    assert summary["context_uses"] == {"legacy": 0, "scoped": 0, "usable": 0}
+    assert private["CASA"]["context"]["scoped"] == 0
     assert private["CASA"]["collision_review"] == "unverified"
     assert summary["conflicts"] == 1
     assert summary["conflict_axes"] == {"gender": 1, "level": 1}

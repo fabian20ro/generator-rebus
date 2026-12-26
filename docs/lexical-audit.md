@@ -1,5 +1,8 @@
 # LOC 6.0 lexical audit, 2026-12-26
 
+The original DEX counts below describe the historical parser. For the
+current parser see [LOC definition context](#loc-definition-context).
+
 Run after the [fixed-work trial](loc6.md#fixed-work-candidate-ordering-trial-2026-12-26).
 Set RUN to the directory printed by tools.grid_benchmark. Use the same
 verified baseline handoff, the local morphology export from propozitii-nostime
@@ -217,3 +220,40 @@ null for no solution) in ascending seed order. Distinct answers by size:
 1,037 unchanged, 1,616 to 1,615, 973 unchanged. Peak uses never changed.
 The guard prevented regressions but roughly doubled solve cost for one
 fewer historical use across 210 grids. Keep this policy experimental.
+
+## LOC definition context
+
+2026-12-27. Reuse the audit command and snapshots at the top of this
+document. No network refresh. Read context_uses in summary.json for
+answer-weighted counts and context in private evidence.json for text
+counts per key. A repeated answer in different grids counts each time.
+
+Direct generation and run_all split compound entries and attach resolved
+metadata before DEX prefetch. For source=loc6 the cache key only locates a
+page. Require a single matching tree heading (exact original spelling,
+POS and noun gender). Accept a matching tree even if the cached lookup
+spelling differs. Exclude neighboring headings, etymologies, recognized
+redirects and unscoped dictionary blocks. Preserve source order, deduplicate
+and keep at most eight direct texts. Multiple glosses within one tree
+remain possible. A different original spelling on get cannot reuse the
+in-memory result. Missing or ambiguous context stays empty.
+
+Generation and rewrite prompts request one compatible sense and permit
+[NECLAR]. LOC clues skip normalized-only canonical examples, scored
+canonical fallbacks, external short-answer suggestions and homograph hints.
+The run_all rescue path only considers DEX text for these clues, with
+the existing local definition checks plus a 200-character limit and
+prompt-residue check. A rejected long gloss is never truncated for rescue.
+These restrictions can leave more clues unresolved. They do not migrate
+stored canonicals, change publishing rules or certify a generated clue.
+
+The audit compares local page text availability before legacy redirect
+expansion with identity-scoped context on the same 216 baseline grids.
+There were 3,538 occurrences with any legacy text and 2,812 with scoped
+context (2,223 matching original cache spellings plus 589 recovered from
+spelling collisions). Of 5,503 occurrences, 2,458 had at least one scoped
+text passing the local rescue checks. 363 had multiple compatible headings.
+These are coverage counts, not a count of previously incorrect answers.
+Without sense IDs, sense_verified remains false. For the next evaluation,
+blind reviewers to the generation policy and label intended sense, agreement,
+naturalness and answer leakage separately, including no-context cases.

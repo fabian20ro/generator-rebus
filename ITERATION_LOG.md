@@ -1960,3 +1960,6 @@ Audited 87,111 IDs and 5,503 baseline answers offline. 21 morphology flags, 758 
 
 ### [2026-12-26] Answer uniqueness and guarded ties
 Reject duplicate normalized answers at render, quality gate and upload. 900 offline runs, 11 guarded rejections and only four changed answer lists. Keep timed ranking unchanged.
+
+### [2026-12-27] LOC definition identity
+Bound LOC metadata before DEX and excluded unscoped examples and fallback guesses. Offline audit: 2,812/5,503 occurrences with compatible context, 2,458 with a locally eligible gloss. No model evaluation or production writes. See docs/lexical-audit.md.

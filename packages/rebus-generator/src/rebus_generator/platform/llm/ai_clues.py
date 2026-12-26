@@ -240,6 +240,7 @@ def generate_definition(
     existing_canonical_definitions: list[str] | None = None,
     temperature: float | None = None,
     model: str | None = None,
+    loc6_gender: str | None = None,
 ) -> str:
     """Generate a single clue definition."""
     display_word = original if original else word.lower()
@@ -252,6 +253,7 @@ def generate_definition(
         word_type=word_type,
         dex_definitions=dex_definitions,
         model_id=resolved_model,
+        loc6_gender=loc6_gender,
     )
     prompt = _append_existing_canonical_definitions(
         prompt, existing_canonical_definitions
@@ -330,6 +332,7 @@ def rewrite_definition(
     temperature: float | None = None,
     model: str | None = None,
     return_diagnostics: bool = False,
+    loc6_gender: str | None = None,
 ) -> str | RewriteAttemptResult:
     """Rewrite a failed or low-rated clue using feedback."""
     display_word = original if original else word.lower()
@@ -360,6 +363,7 @@ def rewrite_definition(
         dex_definitions=dex_definitions,
         failure_history=failure_history,
         model_id=resolved_model,
+        loc6_gender=loc6_gender,
     )
     prompt = _append_existing_canonical_definitions(
         prompt, existing_canonical_definitions

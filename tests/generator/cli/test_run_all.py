@@ -903,11 +903,13 @@ class RunAllSupervisorTests(unittest.TestCase):
             vertical_clues=[],
         )
         job.resolved_metadata = {
-            "AER": {"normalized": "AER", "original": "aer", "word_type": "N"}
+            "AER": {"normalized": "AER", "original": "aer", "word_type": "N", "source": "loc6", "gender": "N"}
         }
         ctx = _context(_FakeRuntime(current_model=PRIMARY_MODEL))
 
         define_units = job.plan_ready_units(ctx)
+        prefetched = _mock_dex.call_args.args[0]
+        self.assertEqual("N", prefetched.metadata["resolved_word_metadata"]["AER"]["gender"])
         self.assertEqual(1, len(define_units))
         self.assertEqual("generate_define_initial", define_units[0].purpose)
         self.assertEqual(PRIMARY_MODEL.model_id, define_units[0].model_id)

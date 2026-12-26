@@ -5,7 +5,7 @@ from openai import OpenAI
 from rebus_generator.platform.io.markdown_io import parse_markdown, write_with_definitions, ClueEntry
 from rebus_generator.platform.llm.llm_client import create_client
 from rebus_generator.platform.llm.ai_clues import generate_definition
-from rebus_generator.workflows.canonicals.domain_service import ClueCanonService
+from rebus_generator.workflows.canonicals.domain_service import ClueCanonService, prompt_examples_for_clue
 from rebus_generator.platform.io.clue_logging import clue_label_from_working_clue, log_definition_event
 from rebus_generator.platform.io.dex_cache import DexProvider
 from rebus_generator.platform.llm.llm_dispatch import WorkItem, WorkVote, run_single_model_workload
@@ -15,6 +15,7 @@ from rebus_generator.domain.pipeline_state import (
     WorkingClue,
     WorkingPuzzle,
     all_working_clues,
+    inject_word_metadata,
     puzzle_from_working_state,
     set_current_definition,
     working_puzzle_from_puzzle,
@@ -34,13 +35,14 @@ def generate_definition_for_working_clue(
     clue_canon = clue_canon or ClueCanonService()
     dex_defs = dex.get(clue.word_normalized, clue.word_original) if dex else None
     dex_defs = dex_defs or ""
-    existing_canonical_definitions = clue_canon.fetch_prompt_examples(clue.word_normalized)
+    existing_canonical_definitions = prompt_examples_for_clue(clue_canon, clue)
     return generate_definition(
         client,
         clue.word_normalized,
         clue.word_original,
         theme,
         word_type=clue.word_type,
+        loc6_gender=clue.loc6_gender,
         dex_definitions=dex_defs,
         existing_canonical_definitions=existing_canonical_definitions,
         model=model_config.model_id,
@@ -171,13 +173,14 @@ def generate_definitions_for_state(
             dex_defs = dex.get(clue.word_normalized, clue.word_original) if dex else None
             dex_defs = dex_defs or ""
             try:
-                existing_canonical_definitions = clue_canon.fetch_prompt_examples(clue.word_normalized)
+                existing_canonical_definitions = prompt_examples_for_clue(clue_canon, clue)
                 definition = generate_definition(
                     client,
                     clue.word_normalized,
                     clue.word_original,
                     theme,
                     word_type=clue.word_type,
+                    loc6_gender=clue.loc6_gender,
                     dex_definitions=dex_defs,
                     existing_canonical_definitions=existing_canonical_definitions,
                     model=model.model_id,
@@ -228,10 +231,7 @@ def generate_definitions_for_puzzle(
     """Expand clues and generate definitions in-place for the whole puzzle."""
     state = working_puzzle_from_puzzle(puzzle, split_compound=True)
     if metadata:
-        from rebus_generator.domain.pipeline_state import all_working_clues as _all_clues
-        for clue in _all_clues(state):
-            word_meta = metadata.get(clue.word_normalized, {})
-            clue.word_type = word_meta.get("word_type", "")
+        inject_word_metadata(state, metadata)
     dex = DexProvider.for_puzzle(state)
     generate_definitions_for_state(
         state,
