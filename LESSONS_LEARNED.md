@@ -262,6 +262,9 @@ Etymology sections reuse definition markup. Stop at the next heading before coun
 ### [2026-12-26] Historical exposure
 Freeze costs on earlier seeds, count baseline grids once and compare both completion and paired diversity. Equal success totals can hide different failed seeds.
 
+### [2026-12-26] Answer uniqueness
+An answer repeated within one grid invalidates it, even across directions or senses. Historical reuse across grids is a separate ranking concern. Force may bypass verification, never answer uniqueness.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 

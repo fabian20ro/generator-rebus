@@ -15,6 +15,7 @@ pub struct Bucket {
 pub struct WordIndex {
     pub(crate) rarity_penalty: u32,
     pub(crate) repeat_costs: HashMap<String, u32>,
+    pub(crate) repeat_ties_only: bool,
     buckets: HashMap<usize, Bucket>,
 }
 
@@ -51,6 +52,7 @@ impl WordIndex {
             buckets,
             rarity_penalty: 0,
             repeat_costs: HashMap::new(),
+            repeat_ties_only: false,
         }
     }
 

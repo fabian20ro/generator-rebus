@@ -147,7 +147,7 @@ impl<'a> SolveState<'a> {
         let Some(bucket) = self.index.bucket(slot.length) else {
             return Vec::new();
         };
-        let mut scored: Vec<(usize, i64, f64, f64)> = Vec::with_capacity(candidates.len());
+        let mut scored = Vec::with_capacity(candidates.len());
         for candidate_idx in candidates.drain(..) {
             if !self.assign_word(slot_id, candidate_idx) {
                 continue;
@@ -184,8 +184,17 @@ impl<'a> SolveState<'a> {
                 .unwrap_or_default();
             let score = impact as i64
                 - i64::from(self.index.rarity_penalty) * i64::from(excess)
-                - i64::from(repeat);
-            scored.push((candidate_idx, score, rarity, quality));
+                - if self.index.repeat_ties_only {
+                    0
+                } else {
+                    i64::from(repeat)
+                };
+            let tie_cost = if self.index.repeat_ties_only {
+                repeat
+            } else {
+                0
+            };
+            scored.push((candidate_idx, score, rarity, quality, tie_cost));
         }
         scored.shuffle(rng);
         scored.sort_by(|left, right| {
@@ -204,6 +213,7 @@ impl<'a> SolveState<'a> {
                         .partial_cmp(&left.3)
                         .unwrap_or(std::cmp::Ordering::Equal)
                 })
+                .then_with(|| left.4.cmp(&right.4))
         });
         scored.into_iter().map(|entry| entry.0).collect()
     }
@@ -332,6 +342,40 @@ mod tests {
         let index = WordIndex::new(&words);
         assert_eq!(2, index.count_matching(&[Some('A'), None], None));
         assert_eq!(4, index.count_matching(&[None, None], None));
+    }
+
+    #[test]
+    fn repeat_ties_only_breaks_equal_quality() {
+        let mut entries = words(&["AB", "AC"]);
+        let template = vec![vec![true, true]];
+        let slots = extract_slots(&template);
+        for word in &mut entries {
+            word.quality.definability_score = 5.0;
+        }
+        for bonus in [0.0, 1.0] {
+            entries[0].quality.definability_score = 5.0 + bonus;
+            let mut index = WordIndex::new(&entries);
+            index.repeat_ties_only = true;
+            index
+                .repeat_costs
+                .insert(entries[0].normalized.clone(), 100);
+            let (solution, _) = solve_grid(
+                &template,
+                &slots,
+                &index,
+                None,
+                100,
+                false,
+                &AtomicBool::new(false),
+                None,
+                &mut StdRng::seed_from_u64(42),
+            );
+            let chosen = solution.unwrap().0[0].unwrap();
+            assert_eq!(
+                index.bucket(2).unwrap().words[chosen].normalized,
+                entries[usize::from(bonus == 0.0)].normalized
+            );
+        }
     }
 
     #[test]

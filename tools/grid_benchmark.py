@@ -12,8 +12,9 @@ import subprocess
 from time import monotonic
 
 from rebus_generator.platform.io.loc6 import verified_files
+from rebus_generator.domain.slot_extractor import duplicate_answer
 
-from tools.loc6_report import metrics
+from tools.loc6_report import metrics, crossing_counts
 
 BINARY = Path("engines/crossword-engine/target/release/crossword_phase1")
 SIZES = (7, 9, 11)
@@ -111,6 +112,48 @@ def paired_diversity(runs, costs):
     return result
 
 
+def guarded_choice(base, candidate, levels):
+    for grid in (base, candidate):
+        if grid is not None and (
+            duplicate := duplicate_answer(w["normalized"] for w in grid["words"])
+        ):
+            raise ValueError(f"duplicate grid answer: {duplicate}")
+    if candidate is None:
+        return base
+    rare, total = crossing_counts(candidate, levels)
+    if base is None:
+        return candidate if rare == 0 else None
+    before, edges = crossing_counts(base, levels)
+    if rare > before or rare * edges > before * total:
+        return base
+    return candidate
+
+
+def apply_guard(runs, levels):
+    stats = dict(raw_solved=0, rejected=0, missing=0, changed=0, choices=[])
+    for run in runs:
+        base = run["base"]
+        raw = run["candidate"]
+        selected = guarded_choice(base["grid"], raw["grid"], levels)
+        if selected is None:
+            stats["choices"].append(None)
+        elif selected is base["grid"]:
+            stats["choices"].append("base")
+        else:
+            stats["choices"].append("candidate")
+            stats["changed"] += (
+                base["grid"] is None or selected["words"] != base["grid"]["words"]
+            )
+        if raw["grid"] is not None:
+            stats["raw_solved"] += 1
+            stats["rejected"] += selected is not raw["grid"]
+        elif base["grid"] is not None:
+            stats["missing"] += 1
+        run["raw"] = raw
+        run["candidate"] = dict(grid=selected, seconds=base["seconds"] + raw["seconds"])
+    return stats
+
+
 def report(out):
     levels = {
         row["normalized"]: row["rarity_level"]
@@ -130,8 +173,13 @@ def report(out):
             for seed in range(first, first + config["count"])
         ]
         arms = ("base", "candidate")
+        if config.get("guarded_ties"):
+            guard = apply_guard(runs, levels)
+            print(size, {k: v for k, v in guard.items() if k != "choices"})
         if "repeat_digest" in config:
             diversity[size] = paired_diversity(runs, costs)
+            if config.get("guarded_ties"):
+                diversity[size]["guard"] = guard
         overlap = []
         pairs = []
         for run in runs:
@@ -199,6 +247,11 @@ def solve(words, size, seed, args, penalty=0, costs=None):
             "--rarity-penalty",
             str(penalty),
             *(["--repeat-costs", costs] if costs is not None else []),
+            *(
+                ["--repeat-ties-only"]
+                if costs is not None and args.guarded_ties
+                else []
+            ),
         ],
         env=dict(os.environ, RAYON_NUM_THREADS="1"),
         capture_output=True,
@@ -230,7 +283,9 @@ def run(args):
     )
     first = 41
     if args.history:
-        first = 341
+        first = 441 if args.guarded_ties else 341
+        if args.guarded_ties:
+            config["guarded_ties"] = True
         costs = json.dumps(
             repeat_costs(args.history, config["words"], first), sort_keys=True
         )
@@ -299,9 +354,16 @@ if __name__ == "__main__":
         help="Prior grid benchmark directory for the repetition trial",
     )
     mode.add_argument("--penalty", type=int, default=5)
+    parser.add_argument(
+        "--guarded-ties",
+        action="store_true",
+        help="Tie-only history costs and baseline crossing guard",
+    )
     for name, value in dict(count=100, nodes=300, templates=32, workers=6).items():
         parser.add_argument("--" + name, type=int, default=value)
     args = parser.parse_args()
+    if args.guarded_ties and not args.history:
+        parser.error("--guarded-ties requires --history")
     if min(args.count, args.nodes, args.templates, args.penalty, args.workers) < 1:
         parser.error("positive integers required")
     report(run(args))

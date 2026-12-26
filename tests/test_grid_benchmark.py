@@ -3,6 +3,64 @@ import pytest
 from tools.grid_benchmark import compare, summarize
 
 
+def test_guard_filters_both_rare_crossing_count_and_share():
+    from tools.grid_benchmark import guarded_choice
+
+    levels = {"AA": 4, "BB": 5, "CC": 1, "DD": 4, "EE": 1}
+
+    def grid(words):
+        return dict(
+            words=[dict(slot_id=i, normalized=w) for i, w in enumerate(words)],
+            slots=[
+                dict(
+                    id=0,
+                    intersections=[dict(other_slot_id=i) for i in range(1, len(words))],
+                )
+            ],
+        )
+
+    base = grid(["AA", "BB", "CC"])
+    safe = grid(["AA", "CC", "EE"])
+    assert guarded_choice(base, safe, levels) is safe
+    assert guarded_choice(base, grid(["AA", "BB"]), levels) is base
+    assert (
+        guarded_choice(grid(["AA", "BB"]), grid(["AA", "BB", "DD", "CC"]), levels)[
+            "words"
+        ]
+        == grid(["AA", "BB"])["words"]
+    )
+    assert guarded_choice(base, None, levels) is base
+    assert guarded_choice(None, safe, levels) is safe
+    assert guarded_choice(None, base, levels) is None
+    with pytest.raises(ValueError, match="duplicate grid answer"):
+        guarded_choice(base, grid(["AA", "AA"]), levels)
+
+
+def test_guarded_report_keeps_raw_outcomes_and_accounts_for_fallback_cost():
+    from tools.grid_benchmark import apply_guard
+
+    def arm(word):
+        return dict(
+            seconds=1,
+            grid=dict(
+                words=[
+                    dict(slot_id=0, normalized="AA"),
+                    dict(slot_id=1, normalized=word),
+                ],
+                slots=[dict(id=0, intersections=[dict(other_slot_id=1)])],
+            ),
+        )
+
+    run = dict(base=arm("BB"), candidate=arm("CC"))
+    stats = apply_guard([run], {"AA": 4, "BB": 1, "CC": 5})
+    assert stats["rejected"] == 1
+    assert stats["choices"] == ["base"]
+    assert stats["changed"] == 0
+    assert run["candidate"]["grid"] == run["base"]["grid"]
+    assert run["candidate"]["seconds"] == 2
+    assert run["raw"]["grid"] != run["candidate"]["grid"]
+
+
 def test_paired_diversity_measures_exposure_without_counting_failed_pairs():
     from tools.grid_benchmark import paired_diversity
 

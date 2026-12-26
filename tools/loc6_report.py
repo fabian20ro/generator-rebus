@@ -12,19 +12,24 @@ from rebus_generator.platform.io.loc6 import prepare_words
 NAMES = ("migration", "baseline", "nemotron")
 
 
-def metrics(grid, levels):
-    answers = {row["slot_id"]: row["normalized"] for row in grid["words"]}
-    ranks = {i: levels[w] for i, w in answers.items()}
+def crossing_counts(grid, levels):
+    ranks = {row["slot_id"]: levels[row["normalized"]] for row in grid["words"]}
     edges = [
         (s["id"], e["other_slot_id"])
         for s in grid["slots"]
         for e in s["intersections"]
         if s["id"] < e["other_slot_id"]
     ]
+    return sum(ranks[a] >= 4 and ranks[b] >= 4 for a, b in edges), len(edges)
+
+
+def metrics(grid, levels):
+    ranks = {row["slot_id"]: levels[row["normalized"]] for row in grid["words"]}
+    rare, total = crossing_counts(grid, levels)
     return (
         mean(r == 4 for r in ranks.values()),
         mean(r == 5 for r in ranks.values()),
-        mean(ranks[a] >= 4 and ranks[b] >= 4 for a, b in edges),
+        rare / total,
     )
 
 

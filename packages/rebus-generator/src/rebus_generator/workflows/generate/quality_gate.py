@@ -13,6 +13,8 @@ from rebus_generator.platform.config import (
 )
 from rebus_generator.domain.selection_engine import choose_puzzle_assessment
 from rebus_generator.domain.quality import QualityReport
+from rebus_generator.domain.pipeline_state import all_working_clues
+from rebus_generator.domain.slot_extractor import duplicate_answer
 from rebus_generator.domain.score_helpers import _compact_log_text
 
 from .models import MIN_PUBLISHABLE_CONSENSUS_CLUES, PUZZLE_TIEBREAK_DELTA, PreparedPuzzle
@@ -51,6 +53,10 @@ def _compute_difficulty(size: int, report: QualityReport) -> int:
     return max(1, min(5, difficulty))
 
 
+def _duplicate(prepared: PreparedPuzzle) -> str | None:
+    return duplicate_answer(c.word_normalized for c in all_working_clues(prepared.puzzle))
+
+
 def is_publishable(prepared: PreparedPuzzle) -> bool:
     pass_rate = _consensus_pass_rate(prepared)
     return (
@@ -60,11 +66,14 @@ def is_publishable(prepared: PreparedPuzzle) -> bool:
         and prepared.assessment.verified_count >= MIN_PUBLISHABLE_CONSENSUS_CLUES
         and pass_rate >= PUBLICATION_MIN_PASS_RATE
         and prepared.assessment.min_rebus >= PUBLICATION_MIN_REBUS_SCORE
+        and _duplicate(prepared) is None
     )
 
 
 def describe_publishability_failure(prepared: PreparedPuzzle) -> str:
     reasons: list[str] = []
+    if duplicate := _duplicate(prepared):
+        reasons.append(f"duplicate grid answer: {duplicate}")
     if prepared.blocking_words:
         reasons.append(
             "missing definitions: " + ", ".join(prepared.blocking_words[:12])

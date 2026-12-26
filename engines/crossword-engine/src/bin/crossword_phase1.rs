@@ -23,6 +23,9 @@ struct Args {
     /// Offline JSON map from normalized answers to nonnegative crossing costs.
     #[arg(long, requires="nodes_per_template",value_parser=read_costs)]
     repeat_costs: Option<std::collections::HashMap<String, u32>>,
+    /// Apply repetition costs only after all existing ranking criteria tie.
+    #[arg(long, requires = "repeat_costs")]
+    repeat_ties_only: bool,
 }
 
 fn read_costs(path: &str) -> Result<std::collections::HashMap<String, u32>, String> {
@@ -45,6 +48,7 @@ fn main() {
                 templates: t,
                 rarity_penalty: args.rarity_penalty.unwrap_or_default(),
                 repeat_costs: args.repeat_costs.unwrap_or_default(),
+                repeat_ties_only: args.repeat_ties_only,
             }),
     ) {
         Ok(output) => {
