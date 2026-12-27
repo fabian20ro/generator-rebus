@@ -1969,3 +1969,6 @@ Six paired local generations with and without scoped glosses. Five complete pair
 
 ### [2026-12-27] Human calibration intake
 Blind CSV and frozen Decision predictions for 45 definitions, 40 words. No human labels available yet. Added grouped cross-validation and separate source reports; no production change.
+
+### [2026-12-27] Dependency security refresh
+Python audit 23 to 0; Worker 11 to 0 after separate Vitest 5 update on Node 22. Frontend 31 to 24 development findings (4 high via parse5, 20 moderate via glob/minimatch), no critical or production findings. Kept existing direct ranges except Vitest. Python, Rust, frontend and Worker tests passed.
