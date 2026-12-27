@@ -85,6 +85,10 @@ def cases(evidence, cache):
     rows = sample(json.loads(evidence.read_bytes()))
     if len(rows) != 6:
         raise ValueError("incomplete sample")
+    return with_context(rows, cache)
+
+
+def with_context(rows, cache):
     for row in rows:
         key = row["normalized"]
         word = row["original"]

@@ -54,3 +54,50 @@ scrambled phrase scored 3.619 for style versus 3.274 for natural order.
 Do not gate on these scores. Next: independent blind human labels for
 sense, agreement and style, including fluent near-misses and variant
 spellings. Measure solver success separately without showing the answer.
+
+## Blind human calibration, 2026-12-27
+
+**Pending human review.** Frozen local batch: 11 eligible Muse definitions
+from six words plus 34 older assessment candidates from 34 other words.
+From 70 historical candidates, 40 had attested morphology and compatible
+DEX; six of those lacked eligible glosses. Historical normalized matches
+do not establish the author's intended sense. Review against the displayed
+entry. Neither historical ratings nor model outputs are human labels.
+Decision means: meaning 2.643, style 3.398. No agreement estimate yet.
+
+Use a new private directory. Only predict requires LM Studio with the
+same Decision instance and settings as above. Keep the manifest and
+predictions private; give reviewers **only definitions.csv**.
+
+```sh
+D=build/human-review-v2
+.venv/bin/python -m tools.calibration export "$D" build/clue-pilot/report.json build/assessment_runs/baseline_results_20260321_20260321_142651.json build/lexical-audit/evidence.json .cache/dex_definitions
+.venv/bin/python -m tools.calibration predict "$D"
+# After replacing definitions.csv with a complete human review:
+.venv/bin/python -m tools.calibration report "$D"
+```
+
+Fișă: CSV UTF-8, separator virgulă. Importă coloanele ca text, păstrează
+ID-urile, diacriticele și liniile din celule. Completează numai ultimele
+două coloane. N = substantiv, A = adjectiv; gen M/F/N = masculin/feminin/neutru.
+Nu consulta predicțiile. Pentru cazuri incerte cere o a doua opinie;
+lasă celula goală până la adjudecare. Zero nu înseamnă „nu știu”.
+
+| Notă | meaning: sens, parte de vorbire și gen față de glosă | style: română independent de corectitudinea sensului |
+| --- | --- | --- |
+| 0 | Greșită sau alt sens | Ininteligibilă |
+| 1 | Legătură vagă | Greșeli grave |
+| 2 | Parțial corectă | Stângace |
+| 3 | Corectă dar largă | Firească |
+| 4 | Precisă și corectă | Firească și concisă |
+
+One complete adjudicated sheet per report. Content IDs bind the clue and
+reference, not the ordering. Blank, edited, missing or duplicate cases
+block reporting. The two axes are ordinal; absolute error assumes equal
+steps. Per axis, average signed human minus model residuals within each
+normalized word, then across words. For each held-out word add the offset
+estimated from all other words only, clip to [0,4], and compare mean absolute
+error with raw MAE, weighting words equally. Lower is better. The reported
+offset uses all labels and is not the held-out estimate. Repeat independently
+per source; one-word subsets get counts only. No deployment, threshold or
+solver-success inference. Six Muse words are insufficient for rollout.
