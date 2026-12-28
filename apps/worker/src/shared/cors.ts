@@ -1,6 +1,8 @@
 export interface Env {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
+  FEEDBACK_DB?: D1Database;
+  FEEDBACK_LIMIT?: RateLimit;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -18,7 +20,7 @@ export function getCorsHeaders(request: Request, env: Env): Record<string, strin
 
   return {
     "Access-Control-Allow-Origin": isAllowed ? origin : "",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": new URL(request.url).pathname === "/feedback" ? "POST, OPTIONS" : "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",
   };

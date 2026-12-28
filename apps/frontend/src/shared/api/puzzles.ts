@@ -1,3 +1,4 @@
+import type { SharedVote } from "../../features/puzzle-player/clues/feedback";
 import type {
   Clue,
   PuzzleDetail,
@@ -49,11 +50,26 @@ function revisionQuery(repairedAt?: string | null): string {
 export async function getPuzzle(id: string, repairedAt?: string | null): Promise<PuzzleDetail> {
   const resp = await fetch(`${API_BASE}/puzzles/${id}${revisionQuery(repairedAt)}`);
   if (!resp.ok) throw new Error(`Failed to fetch puzzle: ${resp.status}`);
-  return resp.json();
+  const data: PuzzleDetail = await resp.json();
+  data.feedbackEnabled = resp.headers.get("X-Feedback") === "enabled";
+  return data;
 }
 
 export async function getSolution(id: string, repairedAt?: string | null): Promise<PuzzleSolution> {
   const resp = await fetch(`${API_BASE}/puzzles/${id}/solution${revisionQuery(repairedAt)}`);
   if (!resp.ok) throw new Error(`Failed to fetch solution: ${resp.status}`);
   return resp.json();
+}
+
+export async function sendFeedback(vote: SharedVote): Promise<void> {
+  const response = await fetch(`${API_BASE}/feedback`, {
+    method: "POST",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(vote),
+  });
+  if (response.status !== 201) throw new Error("Feedback not confirmed");
 }

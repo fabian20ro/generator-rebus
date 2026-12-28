@@ -1,3 +1,4 @@
+import type { SendVote } from "./feedback";
 /**
  * Active definition bar: shows the current clue definition above the grid.
  * Updates whenever the active cell/direction changes.
@@ -14,7 +15,8 @@ const FONT_STEP_REM = 0.02;
 export function renderDefinitionBar(
   container: HTMLElement,
   state: GridState,
-  puzzle: { puzzleId: string; revision: string }
+  puzzle: { puzzleId: string; revision: string },
+  send?: SendVote
 ): void {
   const clue = findActiveClue(state);
   if (!clue) {
@@ -53,7 +55,7 @@ export function renderDefinitionBar(
   vote.className = "definition-bar__vote";
   vote.textContent = "Votează";
   vote.setAttribute("aria-label", "Votează definiția");
-  vote.onclick = () => showFeedback({ ...puzzle, clueId: String(clue.id) }, clue, state);
+  vote.onclick = () => showFeedback({ ...puzzle, clueId: String(clue.id) }, clue, state, send);
   container.appendChild(vote);
   fitDefinitionText(container, text);
 }

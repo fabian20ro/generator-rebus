@@ -21,6 +21,7 @@ export interface Clue {
 }
 
 export interface PuzzleDetail {
+  feedbackEnabled?: boolean;
   puzzle: {
     id: string;
     title: string;

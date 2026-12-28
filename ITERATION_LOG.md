@@ -1990,3 +1990,9 @@ Verified 76,677 Nemotron identities. Empty D1 baseline; no solver inference. See
 
 ### [2026-12-28] Voluntary solver feedback
 Local votes and offline report per clue revision. Chromium 320x568: save, reopen, export and remove synthetic vote. No solver data collected centrally. See docs/solver-feedback.md.
+
+### [2026-12-28] Optional central feedback
+Explicit per-clue POST and D1 aggregate report, gated by bindings. Local Miniflare: two votes, one aggregate row. Chromium: no automatic submission. No remote migration or deploy. Activation in docs/solver-feedback.md.
+
+### [2026-12-28] D1 provisioning
+Created rebus-feedback (EU), applied 0001 remotely, confirmed zero votes via feedback_report. Bound FEEDBACK_DB for the next Worker build. No deploy.

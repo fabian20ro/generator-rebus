@@ -10,3 +10,13 @@ compatibility_date = "2024-01-01"
 
 [secrets]
 required = [ "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY" ]
+
+[[ratelimits]]
+name = "FEEDBACK_LIMIT"
+namespace_id = "90090"
+simple = { limit = 60, period = 60 }
+
+[[d1_databases]]
+binding = "FEEDBACK_DB"
+database_name = "rebus-feedback"
+database_id = "6d77a729-3c70-4146-86a2-3ddf7d9ffd2d"

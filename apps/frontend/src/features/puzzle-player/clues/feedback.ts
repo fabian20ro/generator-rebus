@@ -49,3 +49,6 @@ export function saveFeedback(target: Target, rating: Rating | null) {
   if (rows.length) localStorage.setItem(KEY, JSON.stringify(rows));
   else localStorage.removeItem(KEY);
 }
+
+export type SharedVote = Target & Pick<Rating, "difficulty" | "issue"> & { revealed: boolean | null };
+export type SendVote = (vote: SharedVote) => Promise<void>;

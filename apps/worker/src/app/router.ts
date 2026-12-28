@@ -1,3 +1,4 @@
+import { handleFeedback } from "../handlers/feedback";
 import { cachedPuzzle } from "../infra/puzzle-cache";
 import { handleHealth } from "../handlers/health";
 import {
@@ -17,6 +18,10 @@ export async function routeRequest(
   const url = new URL(request.url);
   const path = url.pathname;
 
+  if (path === "/feedback" && !request.headers.get("Origin")) {
+    return jsonResponse({ error: "Forbidden" }, request, env, 403);
+  }
+
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(request, env)) {
       return new Response(null, { status: 403 });
@@ -28,7 +33,11 @@ export async function routeRequest(
     return jsonResponse({ error: "Forbidden" }, request, env, 403);
   }
 
-  if (request.method !== "GET") {
+  if (path === "/feedback" && request.method === "POST") {
+    return handleFeedback(request, env);
+  }
+
+  if (request.method !== "GET" || path === "/feedback") {
     return jsonResponse({ error: "Method not allowed" }, request, env, 405);
   }
 
@@ -48,7 +57,12 @@ export async function routeRequest(
 
   const puzzleMatch = path.match(/^\/puzzles\/([a-f0-9-]+)$/);
   if (puzzleMatch) {
-    return cachedPuzzle(request, env, () => handlePuzzleDetail(request, env, puzzleMatch[1]), ctx);
+    const response = await cachedPuzzle(request, env, () => handlePuzzleDetail(request, env, puzzleMatch[1]), ctx);
+    if (env.FEEDBACK_DB && env.FEEDBACK_LIMIT) {
+      response.headers.set("X-Feedback", "enabled");
+      response.headers.set("Access-Control-Expose-Headers", "X-Feedback");
+    }
+    return response;
   }
 
   const solutionMatch = path.match(/^\/puzzles\/([a-f0-9-]+)\/solution$/);
