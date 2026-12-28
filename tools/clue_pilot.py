@@ -137,7 +137,7 @@ QUESTIONS = {
 }
 
 
-def judge(client, case, definition):
+def judge(client, case, definition, *, questions=QUESTIONS):
     prompt = json.dumps(
         dict(
             word=case["original"],
@@ -148,12 +148,12 @@ def judge(client, case, definition):
         ),
         ensure_ascii=False,
     )
-    payload = dict(model=DECISION, state=dict(prompt=prompt), questions=QUESTIONS)
+    payload = dict(model=DECISION, state=dict(prompt=prompt), questions=questions)
     data = client.post("/v1/systemone", json=payload).raise_for_status().json()
     if data["model"] != DECISION:
         raise ValueError("unexpected judge")
     scores = {}
-    for name, q in QUESTIONS.items():
+    for name, q in questions.items():
         answer = data["answers"][name]
         legend = dict(zip("01234", q["criteria"], strict=True))
         probs = answer["probabilities"]

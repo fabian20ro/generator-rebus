@@ -104,8 +104,10 @@ _USAGE_CATEGORY_MARKERS = (
 class _DefinitionExtractor(HTMLParser):
     """Extract text from <span class="tree-def html"> elements."""
 
-    def __init__(self):
+    def __init__(self, *, meanings_only: bool = False):
         super().__init__()
+        self._meanings_only = meanings_only
+        self._excluded_depth = 0
         self._in_tree_def = False
         self._tree_depth = 0
         self._tree_current: list[str] = []
@@ -123,8 +125,12 @@ class _DefinitionExtractor(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         classes = dict(attrs).get("class", "") or ""
+        if self._meanings_only and tag == "li":
+            # A meaning nested under an expression belongs to that expression.
+            if self._excluded_depth or "type-meaning" not in classes.split():
+                self._excluded_depth += 1
         if tag == "span":
-            if "tree-def" in classes:
+            if "tree-def" in classes and not self._excluded_depth:
                 self._in_tree_def = True
                 self._tree_depth = 1
                 self._tree_current = []
@@ -152,6 +158,8 @@ class _DefinitionExtractor(HTMLParser):
             self._categorized_depth += 1 if tag in _DEF_CONTAINER_TAGS else 0
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "li" and self._excluded_depth:
+            self._excluded_depth -= 1
         if self._in_callout_heading and tag == "h3":
             self._current_category = " ".join("".join(self._callout_heading_current).split()).strip()
             self._in_callout_heading = False
@@ -264,9 +272,11 @@ def identity_definitions(html: str, word: str, pos: str, gender: str) -> tuple[s
         matched = True
         status = "no_definition"
         body = re.split(r"<h[1-6]\b", body, maxsplit=1, flags=re.I)[0]
-        parser = _DefinitionExtractor()
+        parser = _DefinitionExtractor(meanings_only=True)
         parser.feed(body)
         definitions.extend(parser.tree_definitions)
+    # Some multiword entries are tagged type-meaning rather than type-expression.
+    definitions = [d for d in definitions if not re.match(r"^\w[\w-]*\s+.+? = ", d)]
     direct = [d for d in dict.fromkeys(definitions) if not _extract_redirect_target(d)]
     if definitions and not direct:
         return "redirect_only", []

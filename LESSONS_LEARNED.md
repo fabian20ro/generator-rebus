@@ -271,6 +271,9 @@ Bind spelling, POS and gender before prefetch, not at rewrite time. A normalized
 ### [2026-12-27] Decision controls
 Check meaning and style separately. Decision preferred a scrambled Romanian phrase to natural word order even while separating all three wrong meanings. Do not equate reference agreement with solver success.
 
+### [2026-12-28] DEX evidence versus rescue
+A reference can mention the answer even when a playable clue cannot. Exclude examples before capping meanings. Check POS and gender before interpreting a missing sense as a parser failure.
+
 ## Archive
 <!-- **[YYYY-MM-DD] Archived [YYYY-MM-DD]** title — reason -->
 
