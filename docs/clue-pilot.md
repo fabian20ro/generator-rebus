@@ -146,3 +146,71 @@ Do not gate publication. Next compare individual claims to one selected
 sense with human adjudication. An earlier longer rubric exceeded the local
 512-token physical batch on one request. Discarded that partial run and
 repeated the whole batch with shorter instructions and uncut references.
+
+## Single-gloss experiment (#92)
+
+This is an opt-in comparison, not a production prompt or a publication gate.
+Reserve LM Studio exclusively. **Never load both models.** Use 4096 context,
+parallel 1. Before every inference this pilot checks the local model list
+and requires exactly one instance of the expected model. It does not load,
+unload or switch models. Do not start other clients during the experiment.
+
+```sh
+# Load only Muse Glimmer. Use a new private directory.
+D=build/sense-v1
+.venv/bin/python -m tools.sense_pilot --out "$D" generate build/lexical-audit/evidence.json .cache/dex_definitions
+# Unload Muse, verify zero instances, wait for memory release.
+.venv/bin/python -m tools.sense_pilot --out "$D" sheet
+# Segment the arrays in parts.json before scoring. Check zero instances again.
+# Load only Nemotron Decision.
+.venv/bin/python -m tools.sense_pilot --out "$D" judge
+# Unload Decision.
+```
+
+Same six sampling cells and inference settings as above. For both prompts
+choose the longest eligible identity-scoped DEX line (lexical tie-break).
+Length is a reproducible heuristic, not evidence of the intended sense.
+One line can still contain several related meanings. Compare current first
+and then the same prompt with an instruction to remove unsupported details
+without losing the distinctive feature. No retry or candidate selection.
+
+The sheet maps a digest of case and definition to a list of exact spans.
+Split each clue into its independently checkable claims; retain punctuation
+and connectors. Joining with one space must reproduce the clue. Keep a
+single span for an indivisible claim. No arm labels or scores in the sheet.
+Save the exact segmentation for replay. Hashes detect mismatches, not
+annotation quality. Keep numbered files, sheet and report private.
+
+Decision sees the full clue with one span in brackets per request. Keep
+minimum support and maximum contradiction across spans, and evaluate
+meaning and style separately on the unmarked clue. More spans give more
+opportunities for an extreme score. Shared distinct three-word sequences
+(case-insensitive, punctuation ignored) describe overlap, not plagiarism.
+Identical clues for the same input are scored once. Deltas are grounded
+minus current over complete pairs. Only contradiction is better lower.
+Three control triples highlight the relevant supported, contradictory or
+unsupported detail. No solver or human calibration is inferred.
+
+### Local results, 2026-12-28
+
+Input plus segmentation SHA256:
+`b8b9ade9560e254ae32ac625f5ba87683f31d48c747856932d4cbaf197b60010`.
+Codex segmented the outputs before scoring, with access to the variants.
+Not independent or human annotation. Both arms eligible 6/6; controls 3/3.
+
+| Metric | Current | Grounded | Paired delta |
+|---|---:|---:|---:|
+| Minimum support | 2.281 | 3.212 | +0.931 |
+| Maximum contradiction | 0.242 | 0.099 | -0.143 |
+| Whole meaning | 3.447 | 3.365 | -0.082 |
+| Whole style | 3.579 | 3.550 | -0.029 |
+
+Support improved on five pairs but spans dropped from 23 to 15. One
+grounded clue shared two distinct trigrams with the reference; none of
+the current clues shared any. One chemical definition lost the specific
+acid, yielding a broader category; meaning fell from 3.96 to 2.95. In
+another case, dropping unsupported motion details raised minimum support
+from 1.71 to 3.43 while whole meaning fell from 2.87 to 2.17. These are
+judge responses, not factual ground truth. Keep the existing default.
+Next test retaining a discriminating feature against plausible alternative
+answers and independently review matched-length pairs.
