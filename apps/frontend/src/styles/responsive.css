@@ -28,8 +28,13 @@
 
 /* Mobile: stack vertically */
 @media (max-width: 767px) {
-  .grid {
-    max-width: 95vw;
+  .grid,
+  .definition-bar {
+    max-width: min(100%, 500px, max(260px, 100dvh - 27rem));
+  }
+
+  .definition-bar__text {
+    overflow-y: auto;
   }
 
   .cell__input {
@@ -171,5 +176,106 @@
   .size-chip {
     font-size: 0.84rem;
     min-height: 2.45rem;
+  }
+}
+
+/* Compact player header; keep the catalog masthead unchanged. */
+@media (max-width: 767px) and (max-height: 820px), (max-width: 960px) and (max-height: 500px) {
+  #app:has(.puzzle-view:not(.hidden)) {
+    padding: 0.375rem;
+  }
+
+  header:has(.btn-back:not(.hidden)) {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto;
+    align-items: center;
+    margin-bottom: 0.375rem;
+  }
+
+  header:has(.btn-back:not(.hidden)) .header-row {
+    display: contents;
+  }
+
+  header:has(.btn-back:not(.hidden)) h1 {
+    display: none;
+  }
+
+  .btn-back {
+    position: static;
+    transform: none;
+    grid-area: 1 / 1 / 3;
+  }
+
+  .header-points {
+    grid-area: 1 / 3 / 3;
+  }
+
+  header:has(.btn-back:not(.hidden)) :is(.subtitle, .puzzle-meta) {
+    margin: 0;
+    grid-column: 2;
+  }
+
+  header:has(.btn-back:not(.hidden)) .subtitle {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .grid,
+  .definition-bar {
+    max-width: min(100%, 500px, max(260px, 100dvh - 21rem));
+  }
+
+  .touch-remote, .toolbar {
+    margin-top: 0.375rem;
+    padding: 0.25rem;
+    gap: 0.25rem;
+  }
+
+  .touch-remote__key {
+    min-height: clamp(2.1rem, 6dvh, 2.7rem);
+  }
+}
+
+@media (min-width: 568px) and (max-width: 960px) and (max-height: 500px) {
+  .puzzle-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grid-container {
+    display: grid;
+    width: 100%;
+    grid-template-columns: min(45%, 100dvh - 4rem) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: center;
+  }
+
+  .grid {
+    grid-area: 1 / 1 / 4;
+    max-width: 100%;
+  }
+
+  .definition-bar, .touch-remote, .toolbar {
+    grid-column: 2;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .definition-bar {
+    border-bottom: 2px solid var(--black-cell);
+  }
+
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar .btn {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .toolbar .btn-pencil__state {
+    display: none;
   }
 }

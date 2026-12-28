@@ -24,20 +24,6 @@ function appendCardSelection(card: HTMLElement, onSelect: () => void): void {
   });
 }
 
-function createMetaRow(puzzle: PuzzleTabItem, mode: PuzzleListMode): string[] {
-  const meta = [`Actualizat: ${formatDateLabel(puzzle.repaired_at || puzzle.created_at)}`];
-
-  if (mode === "in_progress" && puzzle.savedAt) {
-    meta.unshift(`Salvat: ${formatDateLabel(puzzle.savedAt)}`);
-  }
-
-  if (mode === "solved" && puzzle.solvedAt) {
-    meta.unshift(`Rezolvat: ${formatDateLabel(puzzle.solvedAt)}`);
-  }
-
-  return meta;
-}
-
 function createPuzzleCard(
   puzzle: PuzzleTabItem,
   onSelect: (id: string) => void,
@@ -47,29 +33,35 @@ function createPuzzleCard(
   card.className = `puzzle-card puzzle-card--${mode}`;
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
-  card.setAttribute("aria-label", `${puzzle.title || "Rebus"} — ${puzzle.grid_size}x${puzzle.grid_size}`);
+  card.setAttribute("aria-label", `${puzzle.title || "Rebus"} — ${puzzle.grid_size}×${puzzle.grid_size}`);
 
-  const subtitle = puzzle.description || puzzle.theme || "Fără descriere încă.";
   const top = document.createElement("div");
   top.className = "puzzle-card__top";
   const size = document.createElement("span");
   size.className = "puzzle-card__size";
-  size.textContent = `${puzzle.grid_size}x${puzzle.grid_size}`;
-  top.appendChild(size);
+  size.textContent = `${puzzle.grid_size}×${puzzle.grid_size}`;
 
   const title = document.createElement("h3");
   title.textContent = puzzle.title || "Rebus";
-  const theme = document.createElement("p");
-  theme.className = "puzzle-card__theme";
-  theme.textContent = subtitle;
-  const meta = document.createElement("div");
-  meta.className = "puzzle-card__meta";
-  for (const item of createMetaRow(puzzle, mode)) {
-    const label = document.createElement("span");
-    label.textContent = item;
-    meta.appendChild(label);
+  top.append(title, size);
+  card.appendChild(top);
+  if (puzzle.theme) {
+    const theme = document.createElement("p");
+    theme.className = "puzzle-card__theme";
+    theme.textContent = puzzle.theme;
+    card.appendChild(theme);
   }
-  card.append(top, title, theme, meta);
+
+  const saved = mode === "in_progress" && puzzle.savedAt;
+  const solved = mode === "solved" && puzzle.solvedAt;
+  if (saved || solved) {
+    const meta = document.createElement("div");
+    meta.className = "puzzle-card__meta";
+    meta.textContent = saved
+      ? `Salvat: ${formatDateLabel(saved)}`
+      : `Rezolvat: ${formatDateLabel(puzzle.solvedAt)}`;
+    card.appendChild(meta);
+  }
 
   appendCardSelection(card, () => onSelect(puzzle.id));
   return card;
