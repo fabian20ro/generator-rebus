@@ -27,6 +27,7 @@ import {
 } from "../features/puzzle-player/grid/input-handler";
 import {
   renderAvailableControls,
+  renderHighlights,
   renderPuzzleList,
 } from "../features/puzzle-browser/puzzle-selector";
 import {
@@ -92,6 +93,7 @@ import confetti from "canvas-confetti";
 
 // --- DOM elements ---
 const puzzleSelector = document.getElementById("puzzle-selector")!;
+const highlights = document.getElementById("highlights")!;
 const selectorControls = document.getElementById("selector-controls")!;
 const puzzleList = document.getElementById("puzzle-list")!;
 const puzzleView = document.getElementById("puzzle-view")!;
@@ -168,11 +170,14 @@ function setPuzzleMeta(text = ""): void {
   puzzleMeta.classList.toggle("hidden", !text);
 }
 
-function loadMeaningfulProgressById(puzzles: PuzzleSummary[]): Map<string, PuzzleProgress> {
+function loadMeaningfulProgressById(
+  puzzles: PuzzleSummary[],
+  solved: Set<string>,
+): Map<string, PuzzleProgress> {
   const progressById = new Map<string, PuzzleProgress>();
 
   for (const puzzle of puzzles) {
-    if (isPuzzleAlreadySolved(puzzle.id)) {
+    if (solved.has(puzzle.id)) {
       continue;
     }
     const progress = loadProgress(puzzle.id);
@@ -190,11 +195,9 @@ function loadMeaningfulProgressById(puzzles: PuzzleSummary[]): Map<string, Puzzl
 }
 
 function getDerivedState(): DerivedPuzzleState {
-  return derivePuzzleState(
-    allPuzzles,
-    loadPlayerData(),
-    loadMeaningfulProgressById(allPuzzles),
-  );
+  const player = loadPlayerData();
+  const solved = new Set(player.puzzlesSolved.map(record => record.puzzleId));
+  return derivePuzzleState(allPuzzles, player, loadMeaningfulProgressById(allPuzzles, solved));
 }
 
 function getVisibleTabs(state: DerivedPuzzleState) {
@@ -274,8 +277,14 @@ function renderAvailableTab(state: DerivedPuzzleState): void {
     renderCurrentTab();
   });
 
-  const filtered = filterAvailableBySize(state.visibleAvailable, availableBrowseState.size);
   const hasOtherSizes = availableBrowseState.size !== "all";
+  const featured = hasOtherSizes ? new Set<string>() : renderHighlights(highlights, state, loadPuzzle);
+  const filtered = filterAvailableBySize(state.visibleAvailable, availableBrowseState.size)
+    .filter(puzzle => !featured.has(puzzle.id));
+  if (!filtered.length && featured.size) {
+    puzzleList.replaceChildren();
+    return;
+  }
   renderPuzzleList(
     puzzleList,
     filtered,
@@ -304,6 +313,8 @@ function renderCurrentTab(): void {
   puzzleSelector.classList.remove("hidden");
   statsPanel.classList.add("hidden");
   selectorControls.innerHTML = "";
+
+  highlights.replaceChildren();
 
   switch (activeTab) {
     case "available":
