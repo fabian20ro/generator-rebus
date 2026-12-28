@@ -163,39 +163,9 @@ function setPuzzleInteractionDisabled(disabled: boolean): void {
   renderTouchRemote();
 }
 
-function formatDateLabel(value?: string | null): string {
-  if (!value) return "";
-  const d = new Date(value);
-  return (
-    d.toLocaleDateString("ro-RO") + " " +
-    d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
-  );
-}
-
-function setPuzzleMeta(
-  description?: string,
-  createdAt?: string,
-  repairedAt?: string | null,
-  extraParts: string[] = []
-): void {
-  const parts: string[] = [];
-  if (description) {
-    parts.push(description);
-  }
-  parts.push(...extraParts.filter(Boolean));
-  if (createdAt) {
-    parts.push(`Creat: ${formatDateLabel(createdAt)}`);
-  }
-  if (repairedAt) {
-    parts.push(`Ultima reparare: ${formatDateLabel(repairedAt)}`);
-  }
-  if (parts.length === 0) {
-    puzzleMeta.textContent = "";
-    puzzleMeta.classList.add("hidden");
-    return;
-  }
-  puzzleMeta.textContent = parts.join(" | ");
-  puzzleMeta.classList.remove("hidden");
+function setPuzzleMeta(text = ""): void {
+  puzzleMeta.textContent = text;
+  puzzleMeta.classList.toggle("hidden", !text);
 }
 
 function loadMeaningfulProgressById(puzzles: PuzzleSummary[]): Map<string, PuzzleProgress> {
@@ -371,6 +341,7 @@ function renderCurrentTab(): void {
 }
 
 function showTab(tab: AppTab): void {
+  const returningToList = !puzzleView.classList.contains("hidden");
   saveCurrentProgress();
   resetCompletionOverlay(completionOverlay);
   activeTab = tab;
@@ -384,6 +355,7 @@ function showTab(tab: AppTab): void {
   renderTouchRemote();
 
   renderCurrentTab();
+  if (returningToList) window.scrollTo(0, puzzleListScrollY);
 }
 
 // --- Undo/Redo ---
@@ -754,31 +726,15 @@ async function loadPuzzle(id: string): Promise<void> {
       setPuzzleInteractionDisabled(true);
     }
 
-    const puzzleStatus = alreadySolved
-      ? "Rezolvat"
-      : sessionLoad.usedProgress
-        ? "În curs"
-        : "Disponibil";
-    const extraMeta = [
-      `${puzzle.grid_size}x${puzzle.grid_size}`,
-      puzzleStatus,
-    ];
-    if (sessionLoad.usedProgress) {
-      extraMeta.push("Continuare salvată");
-    }
-
+    const status = alreadySolved ? "Rezolvat" : sessionLoad.usedProgress ? "În curs" : "";
     puzzleTitle.textContent = puzzle.title || "Rebus";
-    setPuzzleMeta(
-      puzzle.description || puzzle.theme || "",
-      puzzle.created_at,
-      puzzle.repaired_at,
-      extraMeta,
-    );
+    setPuzzleMeta([`${puzzle.grid_size}×${puzzle.grid_size}`, status].filter(Boolean).join(" · "));
     puzzleSelector.classList.add("hidden");
     statsPanel.classList.add("hidden");
     puzzleView.classList.remove("hidden");
     navTabs.classList.add("hidden");
     btnBack.classList.remove("hidden");
+    window.scrollTo(0, 0);
 
     updateHintCosts();
 
@@ -825,7 +781,6 @@ async function showPuzzleList(): Promise<void> {
       allPuzzles = await listPuzzles();
     }
     renderCurrentTab();
-    requestAnimationFrame(() => window.scrollTo({ top: puzzleListScrollY }));
   } catch (err) {
     console.error("Failed to load puzzle list:", err);
     selectorControls.innerHTML = "";
