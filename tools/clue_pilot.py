@@ -22,47 +22,47 @@ MUSE = "meta/muse-glimmer-1.5"
 DECISION = "nvidia-nemotron-3.5-decision-8b"
 
 
-def generate(client: httpx.Client, case):
-    rows = []
+def generate_one(client, case, context, *, extra=""):
     key = case["normalized"]
-    for context in (False, True):
-        prompt = _build_generate_prompt(
-            case["original"],
-            key,
-            len(key),
-            word_type=case["word_type"],
-            loc6_gender=case["gender"],
-            dex_definitions=case["dex_text"] if context else "",
-            model_id=MUSE,
-        )
-        payload = dict(
-            model=MUSE,
-            temperature=0.4,
-            seed=81,
-            reasoning_effort="low",
-            max_tokens=1024,
-            messages=[
-                dict(
-                    role="system",
-                    content=load_system_prompt("definition", model_id=MUSE),
-                ),
-                dict(role="user", content=prompt),
-            ],
-        )
-        data = (
-            client.post("/v1/chat/completions", json=payload).raise_for_status().json()
-        )
-        if data["model"] != MUSE:
-            raise ValueError("unexpected generator")
-        choice = data["choices"][0]
-        rows.append(
+    prompt = _build_generate_prompt(
+        case["original"],
+        key,
+        len(key),
+        word_type=case["word_type"],
+        loc6_gender=case["gender"],
+        dex_definitions=case["dex_text"] if context else "",
+        model_id=MUSE,
+    )
+    prompt += extra
+    payload = dict(
+        model=MUSE,
+        temperature=0.4,
+        seed=81,
+        reasoning_effort="low",
+        max_tokens=1024,
+        messages=[
             dict(
-                context=context,
-                finish=choice["finish_reason"],
-                definition=clean_llm_text_response(choice["message"]["content"]),
-            )
-        )
-    return rows
+                role="system",
+                content=load_system_prompt("definition", model_id=MUSE),
+            ),
+            dict(role="user", content=prompt),
+        ],
+    )
+    data = client.post("/v1/chat/completions", json=payload).raise_for_status().json()
+    if data["model"] != MUSE:
+        raise ValueError("unexpected generator")
+    choice = data["choices"][0]
+    return dict(
+        finish=choice["finish_reason"],
+        definition=clean_llm_text_response(choice["message"]["content"]),
+    )
+
+
+def generate(client: httpx.Client, case):
+    return [
+        dict(context=context, **generate_one(client, case, context))
+        for context in (False, True)
+    ]
 
 
 def sample(evidence):

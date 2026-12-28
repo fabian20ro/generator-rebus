@@ -1996,3 +1996,6 @@ Explicit per-clue POST and D1 aggregate report, gated by bindings. Local Minifla
 
 ### [2026-12-28] D1 provisioning
 Created rebus-feedback (EU), applied 0001 remotely, confirmed zero votes via feedback_report. Bound FEEDBACK_DB for the next Worker build. No deploy.
+
+### [2026-12-28] Single-gloss Muse / Decision experiment
+Six complete pairs, 38 segmented claims, three controls passed. Higher minimum support but slightly lower whole meaning and style; no rollout. Sequential single-model runs with verified unload. See docs/clue-pilot.md.
