@@ -1973,5 +1973,8 @@ Blind CSV and frozen Decision predictions for 45 definitions, 40 words. No human
 ### [2026-12-27] Dependency security refresh
 Python audit 23 to 0; Worker 11 to 0 after separate Vitest 5 update on Node 22. Frontend 31 to 24 development findings (4 high via parse5, 20 moderate via glob/minimatch), no critical or production findings. Kept existing direct ranges except Vitest. Python, Rust, frontend and Worker tests passed.
 
+### [2026-12-28] Player catalog
+Small-grid introduction, Bucharest daily selection, and latest local resume without extra requests. Checked size filters and saved letter restoration after reload in Chromium.
+
 ### [2026-12-28] Player interface
 Restored tutorial contrast, Romanian copy and keyboard focus. Removed generation metadata from cards and the player. Checked synthetic 15x15 grids at 12 Chromium viewport sizes including 320x568 and rotated phones. Verified letter entry and catalog scroll restoration.

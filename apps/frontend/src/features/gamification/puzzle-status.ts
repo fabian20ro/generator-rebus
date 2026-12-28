@@ -29,6 +29,7 @@ export interface TabConfig {
 export interface PuzzleTabItem extends PuzzleSummary {
   localStatus: PuzzleDerivedStatus;
   savedAt: string | null;
+  progress?: { filled: number; total: number };
   solvedAt: string | null;
   solvedRecord: PuzzleRecord | null;
 }
@@ -61,6 +62,10 @@ function getSolvedTimestamp(record: PuzzleRecord | null): number {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
+function compareRecency(a: PuzzleTabItem, b: PuzzleTabItem): number {
+  return getRecencyTimestamp(b) - getRecencyTimestamp(a) || a.id.localeCompare(b.id);
+}
+
 function rankByPassRate(items: PuzzleTabItem[]): PuzzleTabItem[] {
   return [...items].sort((a, b) => {
     const aRate = a.pass_rate ?? -1;
@@ -68,12 +73,12 @@ function rankByPassRate(items: PuzzleTabItem[]): PuzzleTabItem[] {
     if (aRate !== bRate) {
       return bRate - aRate;
     }
-    return getRecencyTimestamp(b) - getRecencyTimestamp(a);
+    return compareRecency(a, b);
   });
 }
 
 function sortByRecency(items: PuzzleTabItem[]): PuzzleTabItem[] {
-  return [...items].sort((a, b) => getRecencyTimestamp(b) - getRecencyTimestamp(a));
+  return [...items].sort(compareRecency);
 }
 
 function sortInProgress(items: PuzzleTabItem[]): PuzzleTabItem[] {
@@ -112,7 +117,7 @@ function buildSolvedCountBySize(data: PlayerData): Record<ExactPuzzleSize, numbe
 
 function selectOrganicAvailable(
   items: PuzzleTabItem[],
-  solvedCountBySize: Record<ExactPuzzleSize, number>
+  solvedCountBySize: Partial<Record<ExactPuzzleSize, number>>
 ): PuzzleTabItem[] {
   const selected: PuzzleTabItem[] = [];
 
@@ -122,7 +127,7 @@ function selectOrganicAvailable(
       continue;
     }
 
-    const unlockedCount = 3 * (1 + solvedCountBySize[size]);
+    const unlockedCount = 3 * (1 + (solvedCountBySize[size] ?? 0));
     const ranked = rankByPassRate(sameSize.filter((item) => item.pass_rate !== null && item.pass_rate !== undefined));
     const fallback = sortByRecency(sameSize.filter((item) => item.pass_rate === null || item.pass_rate === undefined));
     selected.push(...ranked.slice(0, unlockedCount));
@@ -133,6 +138,20 @@ function selectOrganicAvailable(
   }
 
   return sortByRecency(selected);
+}
+
+export function dailyPuzzle(all: PuzzleTabItem[], now: Date): PuzzleTabItem | undefined {
+  // Start from the same unlocked pool regardless of this player's history.
+  const pool = selectOrganicAvailable(all, {});
+  const first = firstPuzzle(pool);
+  const others = pool.filter(item => item !== first);
+  if (!others.length) return undefined;
+  const day = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Bucharest" });
+  return others[Math.floor(Date.parse(day) / 86_400_000) % others.length];
+}
+
+export function firstPuzzle(items: PuzzleTabItem[]): PuzzleTabItem | undefined {
+  return rankByPassRate(items).sort((a, b) => a.grid_size - b.grid_size)[0];
 }
 
 export function filterAvailableBySize(
@@ -163,8 +182,10 @@ export function derivePuzzleState(
         ? "in_progress"
         : "available";
 
+    const cells = progress?.cells.flat().filter(cell => cell !== "#");
     return {
       ...puzzle,
+      progress: cells ? { filled: cells.filter(Boolean).length, total: cells.length } : undefined,
       localStatus,
       savedAt: progress?.savedAt ?? null,
       solvedAt: solvedRecord?.completedAt ?? null,

@@ -1,5 +1,5 @@
-import type { PuzzleTabItem, AvailableTabBrowseState } from "../gamification/puzzle-status";
-import { PUZZLE_SIZE_OPTIONS, type AppTab } from "../gamification/puzzle-status";
+import type { DerivedPuzzleState, PuzzleTabItem, AvailableTabBrowseState } from "../gamification/puzzle-status";
+import { dailyPuzzle, firstPuzzle, PUZZLE_SIZE_OPTIONS, type AppTab } from "../gamification/puzzle-status";
 
 export type PuzzleListMode = Extract<AppTab, "available" | "in_progress" | "solved">;
 
@@ -205,4 +205,57 @@ export function renderPuzzleList(
   for (const puzzle of puzzles) {
     container.appendChild(createPuzzleCard(puzzle, onSelect, mode));
   }
+}
+
+export function renderHighlights(
+  container: HTMLElement,
+  state: DerivedPuzzleState,
+  onSelect: (id: string) => void,
+  now = new Date(),
+): Set<string> {
+  container.replaceChildren();
+  const featured = new Set<string>();
+  const daily = dailyPuzzle(state.all, now);
+  const resume = state.inProgress[0];
+  const starter = resume ?? (!state.solved.length && firstPuzzle(state.visibleAvailable));
+  if (starter) {
+    featured.add(starter.id);
+    const action = resume ? "Continuă" : "Începe aici";
+    addHighlight(container, starter, starter === daily ? action + " · Rebusul zilei" : action, onSelect);
+  }
+  if (daily && daily !== starter) {
+    featured.add(daily.id);
+    const label = daily.localStatus === "solved" ? "Rebusul zilei · Rezolvat" : "Rebusul zilei";
+    addHighlight(container, daily, label, onSelect);
+  }
+  return featured;
+}
+
+function addHighlight(
+  container: HTMLElement,
+  starter: PuzzleTabItem,
+  action: string,
+  onSelect: (id: string) => void,
+): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "spotlight";
+  const label = document.createElement("span");
+  label.className = "spotlight__label";
+  label.textContent = action;
+  const title = document.createElement("strong");
+  title.textContent = starter.title || "Rebus";
+  const size = document.createElement("span");
+  size.className = "spotlight__size";
+  size.textContent = `${starter.grid_size}×${starter.grid_size}`;
+  button.append(label, title, size);
+  if (starter.progress) {
+    const { filled, total } = starter.progress;
+    const hint = document.createElement("span");
+    hint.className = "spotlight__progress";
+    hint.textContent = `${filled} din ${total} căsuțe completate`;
+    button.appendChild(hint);
+  }
+  button.addEventListener("click", () => onSelect(starter.id));
+  container.appendChild(button);
 }
