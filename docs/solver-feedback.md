@@ -25,10 +25,15 @@ exports and central totals.
 
 ### Operator activation (not part of CI)
 
-From apps/worker, after npm ci, use the account hosting generator-rebus:
+The EU database rebus-feedback is provisioned, migration 0001 applied and
+FEEDBACK_DB configured in wrangler.toml. Do not recreate it. The Worker
+build must include the binding and the frontend must include the send action.
+For the existing deployment, start at the verification in step 4.
 
-1. Run `npx wrangler login` if needed and `npx wrangler d1 create rebus-feedback`.
-2. In wrangler.toml enable the commented d1_databases block and insert the
+For a new environment, from apps/worker after npm ci:
+
+1. Authenticate if needed and run `npx wrangler d1 create rebus-feedback --jurisdiction eu`.
+2. In wrangler.toml edit the d1_databases block and insert the
    returned database_id. Keep one binding named FEEDBACK_DB. Verify limiter
    namespace 90090 is unused elsewhere in this account. No new secrets.
 3. Before pushing the config, run `npx wrangler d1 migrations apply rebus-feedback --remote`.

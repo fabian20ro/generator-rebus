@@ -16,8 +16,7 @@ name = "FEEDBACK_LIMIT"
 namespace_id = "90090"
 simple = { limit = 60, period = 60 }
 
-# Enable after applying migrations/0001_feedback.sql. See docs/solver-feedback.md.
-# [[d1_databases]]
-# binding = "FEEDBACK_DB"
-# database_name = "rebus-feedback"
-# database_id = "REPLACE_WITH_D1_UUID"
+[[d1_databases]]
+binding = "FEEDBACK_DB"
+database_name = "rebus-feedback"
+database_id = "6d77a729-3c70-4146-86a2-3ddf7d9ffd2d"
