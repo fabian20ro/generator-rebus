@@ -609,7 +609,10 @@ function refresh(): void {
 
   renderClues(cluesH, cluesV, session.gridState, onClueClick);
 
-  renderDefinitionBar(definitionBar, session.gridState);
+  renderDefinitionBar(definitionBar, session.gridState, {
+    puzzleId: session.currentPuzzleId!,
+    revision: session.revision,
+  });
   renderTouchRemote();
 
   const view = buildPuzzleSessionViewModel(session.gridState, {

@@ -3,7 +3,7 @@
  * Updates whenever the active cell/direction changes.
  */
 
-import type { Clue } from "../../../shared/types/puzzle";
+import { showFeedback } from "./feedback-dialog";
 import type { GridState } from "../grid/grid-renderer";
 import { findActiveClue } from "../grid/grid-renderer";
 
@@ -13,7 +13,8 @@ const FONT_STEP_REM = 0.02;
 
 export function renderDefinitionBar(
   container: HTMLElement,
-  state: GridState
+  state: GridState,
+  puzzle: { puzzleId: string; revision: string }
 ): void {
   const clue = findActiveClue(state);
   if (!clue) {
@@ -47,6 +48,13 @@ export function renderDefinitionBar(
   badge.appendChild(badgeNumber);
   container.appendChild(badge);
   container.appendChild(text);
+  const vote = document.createElement("button");
+  vote.type = "button";
+  vote.className = "definition-bar__vote";
+  vote.textContent = "Votează";
+  vote.setAttribute("aria-label", "Votează definiția");
+  vote.onclick = () => showFeedback({ ...puzzle, clueId: String(clue.id) }, clue, state);
+  container.appendChild(vote);
   fitDefinitionText(container, text);
 }
 
