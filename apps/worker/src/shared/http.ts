@@ -1,5 +1,7 @@
 import { getCorsHeaders, type Env } from "./cors";
 
+export const PUZZLE_TTL_SECONDS = 180;
+
 export function jsonResponse(
   data: unknown,
   request: Request,
@@ -11,7 +13,7 @@ export function jsonResponse(
     headers: {
       ...getCorsHeaders(request, env),
       "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=180",
+      "Cache-Control": status === 200 ? `public, max-age=${PUZZLE_TTL_SECONDS}` : "no-store",
     },
   });
 }

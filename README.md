@@ -36,3 +36,25 @@ uv run python -m rebus_generator.workflows.generate.catalog_audit \
 ```
 
 Use `--input puzzles.json` instead of `--api-base` for a saved API response.
+
+## Public puzzle cache
+
+The Worker keeps the audit catalog (`GET /puzzles`, including legacy
+descriptions) separate from the smaller player catalog (`?view=play`).
+Player ranking still runs locally. The two catalogs, puzzle details and
+solutions use Cloudflare [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/)
+entries per data center, Worker host and Supabase host. Only public GETs
+are eligible. Origin checks run first; CORS headers are rebuilt on hits.
+Read failures fall back to Supabase. Writes use `waitUntil`.
+
+The freshness window is 180 seconds. Browser hits receive only the remaining
+time. On seeing a newer `repaired_at`, the player requests both detail and
+solution with `?rev=<epoch milliseconds>` so stale entries are bypassed.
+This is not instant revocation: an old catalog or a withdrawn puzzle can
+remain visible until expiry. The existing offline PWA fallback (up to 24 h)
+is separate. Do not put player-specific data on these routes.
+
+Run `npm test` in `apps/worker` for the two-session regression. One cold
+session needs four upstream requests (catalog, puzzle, clues, solution);
+another player opening the same grid at the same warm edge needs none.
+Simultaneous misses, eviction and different data centers can add reads.
