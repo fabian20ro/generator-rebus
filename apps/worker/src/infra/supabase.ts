@@ -6,30 +6,19 @@ export function requireEnv(env: Env): string | null {
   return null;
 }
 
-export async function fetchFromSupabase(url: string, env: Env): Promise<Response> {
-  const token = env.SUPABASE_PUBLISHABLE_KEY;
-  return fetch(url, {
-    headers: {
-      apikey: token,
-    },
-  });
-}
-
-export async function fetchJsonFromSupabase<T>(url: string, env: Env): Promise<T> {
-  const response = await fetchFromSupabase(url, env);
-  const data = await response.json() as T;
-  if (!response.ok) {
-    const message = typeof data === "object" && data && "message" in (data as Record<string, unknown>)
-      ? String((data as Record<string, unknown>).message)
-      : `Supabase request failed (${response.status})`;
-    throw new Error(message);
+export async function fetchRows(url: string, env: Env): Promise<Record<string, unknown>[]> {
+  const response = await fetch(url, { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY } });
+  if (response.status !== 200) throw new Error("Supabase read failed");
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== "object" || Array.isArray(row))) {
+    throw new Error("Invalid rows");
   }
-  return data;
+  return rows;
 }
 
 export async function fetchPuzzleClues(puzzleId: string, env: Env): Promise<Array<Record<string, unknown>>> {
   const cluesUrl =
     `${env.SUPABASE_URL}/rest/v1/crossword_clue_effective?puzzle_id=eq.${puzzleId}` +
     `&select=id,direction,start_row,start_col,length,clue_number,definition&order=direction,clue_number`;
-  return fetchJsonFromSupabase<Array<Record<string, unknown>>>(cluesUrl, env);
+  return fetchRows(cluesUrl, env);
 }

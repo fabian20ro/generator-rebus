@@ -1,3 +1,4 @@
+import { cachedPuzzle } from "../infra/puzzle-cache";
 import { handleHealth } from "../handlers/health";
 import {
   handlePuzzleDetail,
@@ -8,7 +9,11 @@ import { requireEnv } from "../infra/supabase";
 import { getCorsHeaders, isOriginAllowed, type Env } from "../shared/cors";
 import { jsonResponse } from "../shared/http";
 
-export async function routeRequest(request: Request, env: Env): Promise<Response> {
+export async function routeRequest(
+  request: Request,
+  env: Env,
+  ctx?: Pick<ExecutionContext, "waitUntil">,
+): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
 
@@ -37,17 +42,18 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
   }
 
   if (path === "/puzzles") {
-    return handlePuzzleList(request, env);
+    const compact = url.searchParams.get("view") === "play";
+    return cachedPuzzle(request, env, () => handlePuzzleList(request, env, compact), ctx, compact);
   }
 
   const puzzleMatch = path.match(/^\/puzzles\/([a-f0-9-]+)$/);
   if (puzzleMatch) {
-    return handlePuzzleDetail(request, env, puzzleMatch[1]);
+    return cachedPuzzle(request, env, () => handlePuzzleDetail(request, env, puzzleMatch[1]), ctx);
   }
 
   const solutionMatch = path.match(/^\/puzzles\/([a-f0-9-]+)\/solution$/);
   if (solutionMatch) {
-    return handlePuzzleSolution(request, env, solutionMatch[1]);
+    return cachedPuzzle(request, env, () => handlePuzzleSolution(request, env, solutionMatch[1]), ctx);
   }
 
   return jsonResponse({ error: "Not found" }, request, env, 404);

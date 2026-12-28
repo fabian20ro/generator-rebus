@@ -707,9 +707,10 @@ async function loadPuzzle(id: string): Promise<void> {
     const alreadySolved = isPuzzleAlreadySolved(id);
 
     // Fetch puzzle and solution in parallel
+    const repairedAt = allPuzzles.find(puzzle => puzzle.id === id)?.repaired_at;
     const [data, solution] = await Promise.all([
-      getPuzzle(id),
-      getSolution(id),
+      getPuzzle(id, repairedAt),
+      getSolution(id, repairedAt),
     ]);
     const { puzzle } = data;
     const template: boolean[][] = JSON.parse(puzzle.grid_template);
