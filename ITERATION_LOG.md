@@ -1985,5 +1985,8 @@ Separate compact player and legacy audit catalogs, 180-second edge TTL, repair-a
 ### [2026-12-28] LOC sense coverage and factual evidence
 Filtered non-meaning rows before the LOC cap. Replayed 5,503 occurrences and compared frozen references on 45 clues using local Decision. 23 changed; 3/3 synthetic controls, but high-confidence misses remain. Diagnostic only. See docs/clue-pilot.md.
 
+### [2026-12-28] Offline editorial report
+Verified 76,677 Nemotron identities. Empty D1 baseline; no solver inference. See docs/editorial-report.md.
+
 ### [2026-12-28] Voluntary solver feedback
 Local votes and offline report per clue revision. Chromium 320x568: save, reopen, export and remove synthetic vote. No solver data collected centrally. See docs/solver-feedback.md.
