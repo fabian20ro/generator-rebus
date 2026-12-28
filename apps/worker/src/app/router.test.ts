@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { routeRequest } from "./router";
@@ -216,4 +219,91 @@ test("unusable grids and solutions never become shared hits", async () => {
     expect((await routeRequest(get(path), env)).status).toBe(502);
   }
   expect(cache.put).not.toHaveBeenCalled();
+});
+
+const vote = {
+  puzzleId: "00000000-0000-0000-0000-000000000001",
+  clueId: "00000000-0000-0000-0000-000000000002",
+  revision: "2026-01-01T00:00:00Z",
+  difficulty: "hard", issue: null, revealed: false,
+};
+
+function post(body: unknown = vote, origin = "https://app.example") {
+  return new Request("https://worker.example/feedback", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+test("feedback requires an approved origin and configured storage", async () => {
+  const preflight = await routeRequest(new Request(post().url, { method: "OPTIONS", headers: post().headers }), env);
+  expect(preflight.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+  expect((await routeRequest(post(vote, ""), env)).status).toBe(403);
+  expect((await routeRequest(post(vote, "https://other.example"), env)).status).toBe(403);
+  expect((await routeRequest(post(), env)).status).toBe(503);
+  expect((await routeRequest(get("/feedback"), env)).status).toBe(405);
+});
+
+function feedbackSetup() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations/0001_feedback.sql", "utf8"));
+  const limit = vi.fn(async () => ({ success: true }));
+  const config: Env = {
+    ...env, FEEDBACK_LIMIT: { limit },
+    FEEDBACK_DB: {
+      prepare: (sql: string) => ({
+        bind: (...args: string[]) => ({ run: async () => db.prepare(sql).run(...args) }),
+      }),
+    } as unknown as D1Database,
+  };
+  edge();
+  const upstream = vi.fn(async (url: string) => Response.json(url.includes("crossword_puzzles")
+    ? [{ id: vote.puzzleId, grid_template: "[[true]]", created_at: vote.revision }]
+    : [{ id: vote.clueId }]));
+  vi.stubGlobal("fetch", upstream);
+  return { config, db, upstream, limit };
+}
+
+test("two anonymous votes update one report row using the warm published detail", async () => {
+  const { config, db, upstream } = feedbackSetup();
+  const detail = await routeRequest(get("/puzzles/" + vote.puzzleId), config);
+  expect(detail.headers.get("X-Feedback")).toBe("enabled");
+  for (const body of [vote, { ...vote, difficulty: null, issue: "incorrect", revealed: null }]) {
+    const response = await routeRequest(post(body), config);
+    expect(response.status).toBe(201);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  }
+  expect(upstream).toHaveBeenCalledTimes(2);
+  expect(db.prepare("SELECT * FROM feedback_report").all()).toEqual([{
+    puzzleId: vote.puzzleId, revision: vote.revision, clueId: vote.clueId,
+    votes: 2, easy: 0, medium: 0, hard: 1, hardRate: 1,
+    unclear: 0, incorrect: 1, typo: 0, observed: 1, withReveal: 0, revealRate: 0,
+  }]);
+});
+
+test("rejects extra fields, malformed bodies and throttled submissions before upstream reads", async () => {
+  const { config, upstream, limit } = feedbackSetup();
+  for (const body of [null, { ...vote, email: "private" }, { ...vote, difficulty: "other" },
+    { ...vote, difficulty: null }, { ...vote, revealed: 1 }, { ...vote, puzzleId: "fake" }]) {
+    expect((await routeRequest(post(body), config)).status).toBe(400);
+  }
+  expect((await routeRequest(post("x".repeat(1024)), config)).status).toBe(413);
+  const wrongType = post();
+  wrongType.headers.set("Content-Type", "text/plain");
+  expect((await routeRequest(wrongType, config)).status).toBe(415);
+  limit.mockResolvedValue({ success: false });
+  expect((await routeRequest(post(), config)).status).toBe(429);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+test("unknown clue or stale revision cannot create rows; internal failures stay private", async () => {
+  const { config, db } = feedbackSetup();
+  for (const body of [{ ...vote, clueId: vote.puzzleId }, { ...vote, revision: "2025-01-01T00:00:00Z" }]) {
+    expect((await routeRequest(post(body), config)).status).toBe(409);
+  }
+  expect(db.prepare("SELECT * FROM feedback").all()).toEqual([]);
+  db.close();
+  const response = await routeRequest(post(), config);
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ error: "Feedback unavailable" });
 });

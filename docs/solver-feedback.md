@@ -1,4 +1,50 @@
-# Solver feedback pilot
+# Solver feedback
+
+## Optional central collection
+
+With D1 configured, **Salvează și trimite anonim** saves locally and sends
+only this rating to POST /feedback. Local save, export, delete and later edits
+never upload. No background retries. The payload is puzzleId, revision, clueId,
+difficulty, issue and revealed (any revealed cell including crossings, or null
+if unknown). No text, exact count, client ID, credentials or referrer.
+
+The Worker checks the allowed Origin, JSON shape (1 KiB max), then membership
+in the published detail cache (up to 180 seconds stale). One atomic upsert adds
+counts only. No public report endpoint. No IP or individual events in D1.
+Cloudflare still handles network metadata; review access logging, retention
+and traces before launch. Do not log request bodies. Restrict D1 access and
+avoid sharing small cohorts.
+
+Accepted votes cannot be retracted. A local sent marker prevents ordinary
+repeat submissions even after local vote deletion. This does not count unique
+people: storage resets, concurrent tabs, lost acknowledgements and deliberate
+replays can duplicate votes. CORS is not authentication. The shared limiter
+(60/min per Cloudflare location, not per IP) limits upstream load, not a
+global budget. Treat the results as diagnostic. Never pool overlapping local
+exports and central totals.
+
+### Operator activation (not part of CI)
+
+From apps/worker, after npm ci, use the account hosting generator-rebus:
+
+1. Run `npx wrangler login` if needed and `npx wrangler d1 create rebus-feedback`.
+2. In wrangler.toml enable the commented d1_databases block and insert the
+   returned database_id. Keep one binding named FEEDBACK_DB. Verify limiter
+   namespace 90090 is unused elsewhere in this account. No new secrets.
+3. Before pushing the config, run `npx wrangler d1 migrations apply rebus-feedback --remote`.
+   Check the target database before confirming.
+4. Commit the binding and deploy via the existing Worker build. A fresh puzzle
+   detail should expose X-Feedback: enabled. Cached clients may need a reload
+   after expiry. Verify a voluntary submission returns 201, then inspect
+   `SELECT * FROM feedback_report ORDER BY votes DESC LIMIT 20;` in D1 Console.
+5. To pause, remove the D1 binding and redeploy. Stale clients get 503 and
+   keep the local rating. This does not erase existing totals.
+
+See [D1 setup](https://developers.cloudflare.com/d1/get-started/),
+[migrations](https://developers.cloudflare.com/d1/cli-commands/) and
+[rate limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
+
+## Local pilot
 
 Open a clue, choose **Votează**, rate difficulty and/or flag a problem,
 then save locally. Reopen to edit, delete this vote or download all saved

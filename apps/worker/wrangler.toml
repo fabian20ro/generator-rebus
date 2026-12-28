@@ -10,3 +10,14 @@ compatibility_date = "2024-01-01"
 
 [secrets]
 required = [ "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY" ]
+
+[[ratelimits]]
+name = "FEEDBACK_LIMIT"
+namespace_id = "90090"
+simple = { limit = 60, period = 60 }
+
+# Enable after applying migrations/0001_feedback.sql. See docs/solver-feedback.md.
+# [[d1_databases]]
+# binding = "FEEDBACK_DB"
+# database_name = "rebus-feedback"
+# database_id = "REPLACE_WITH_D1_UUID"

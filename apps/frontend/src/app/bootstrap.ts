@@ -5,6 +5,7 @@
 
 import {
   listPuzzles,
+  sendFeedback,
   getPuzzle,
   getSolution,
   type PuzzleDetail,
@@ -612,7 +613,7 @@ function refresh(): void {
   renderDefinitionBar(definitionBar, session.gridState, {
     puzzleId: session.currentPuzzleId!,
     revision: session.revision,
-  });
+  }, session.feedbackEnabled ? sendFeedback : undefined);
   renderTouchRemote();
 
   const view = buildPuzzleSessionViewModel(session.gridState, {

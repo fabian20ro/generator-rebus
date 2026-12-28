@@ -6,6 +6,7 @@ import type { PuzzleProgress } from "../../gamification/progress-storage";
 export interface PuzzleSessionState {
   gridState: GridState | null;
   currentPuzzleId: string | null;
+  feedbackEnabled: boolean;
   revision: string;
   currentDifficulty: number;
   currentGridSize: number;
@@ -34,6 +35,7 @@ export function createPuzzleSessionState(): PuzzleSessionState {
   return {
     gridState: null,
     currentPuzzleId: null,
+    feedbackEnabled: false,
     revision: "",
     currentDifficulty: 1,
     currentGridSize: 10,
@@ -48,6 +50,7 @@ export function createPuzzleSessionState(): PuzzleSessionState {
 export function resetPuzzleSession(state: PuzzleSessionState): void {
   state.gridState = null;
   state.currentPuzzleId = null;
+  state.feedbackEnabled = false;
   state.revision = "";
   state.currentDifficulty = 1;
   state.currentGridSize = 10;
@@ -74,6 +77,7 @@ export function loadPuzzleSession(
 
   state.gridState = gridState;
   state.currentPuzzleId = puzzle.id;
+  state.feedbackEnabled = !!input.detail.feedbackEnabled;
   state.revision = puzzle.repaired_at || puzzle.created_at;
   state.currentDifficulty = puzzle.difficulty;
   state.currentGridSize = puzzle.grid_size;
