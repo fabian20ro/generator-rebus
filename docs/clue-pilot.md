@@ -101,3 +101,48 @@ error with raw MAE, weighting words equally. Lower is better. The reported
 offset uses all labels and is not the held-out estimate. Repeat independently
 per source; one-word subsets get counts only. No deployment, threshold or
 solver-success inference. Six Muse words are insufficient for rollout.
+
+## Factual audit
+
+Use the **frozen** #83 manifest and the matching DEX snapshot. Re-exporting
+after a parser change is not the same baseline. Reserve LM Studio with
+Decision loaded as above. Pick a fresh ignored directory each run.
+
+```sh
+.venv/bin/python -m tools.factual_audit build/human-review-v2/cases.json .cache/dex_definitions --out build/factual-v1
+```
+
+This does not regenerate clues or import human scores. Model input is the
+original spelling, POS, gender, clue and either the old or revised reference.
+Reuse identical pairs. The new reference retains direct glosses that
+mention the answer or exceed the direct-rescue length. Keep the same
+identity and exclude prompt residue. Missing or ambiguous evidence and
+references over 1,600 characters are unscored, not zeros. A missing cache
+file or model error aborts the run. Only use runs with summary.json.
+Keep controls.json and pairs.jsonl private; join on the old ID and never
+reuse human labels as if they were given for the revised reference.
+
+Both expected scores are on 0–4. Support asks whether one sense justifies
+all details. Contradiction asks whether the reference explicitly conflicts
+with the clue. A missing qualifier is not necessarily false. Each synthetic
+control requires higher support for the supported paraphrase than either
+alternative and higher contradiction for the incompatible variant than
+either the paraphrase or the unsupported addition.
+
+### Frozen run, 2026-12-28
+
+All 45 cases scored. Across 40 distinct lexical identities, 64 reference
+texts were retained, 10 removed and 59 added (74 to 123). Count exact
+texts, not verified sense IDs. Compare only the 23 definitions with changed
+references: mean support delta +0.305, median -0.003; mean contradiction
+delta -0.116, median +0.016. One recovered literal sense contributed
++3.843 support and -2.846 contradiction. The same spelling under another
+noun gender was correctly not imported. This is a reference change, not
+evidence that generators improved.
+
+Decision passed 3/3 synthetic triples but scored two questionable details
+(an anatomical location and a material structure) above 3.9 for support.
+Do not gate publication. Next compare individual claims to one selected
+sense with human adjudication. An earlier longer rubric exceeded the local
+512-token physical batch on one request. Discarded that partial run and
+repeated the whole batch with shorter instructions and uncut references.

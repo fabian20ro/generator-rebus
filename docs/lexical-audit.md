@@ -258,3 +258,23 @@ Without sense IDs, sense_verified remains false. For the next evaluation,
 blind reviewers to the generation policy and label intended sense, agreement,
 naturalness and answer leakage separately, including no-context cases.
 See the [Muse and Decision pilot](clue-pilot.md) for initial paired results.
+
+## LOC meaning rows, 2026-12-28
+
+Replayed the 5,503 occurrences above with the saved identities and local
+pages. LOC extraction now skips examples, expressions and other non-meaning
+list items including their children **before** the eight-text limit. Some
+meaning rows are actually multiword subentries: a leading word followed by
+more text and a spaced equals sign is a heuristic, not a linguistic proof.
+A parenthesized usage note alone does not trigger this rule. The generic
+non-LOC parser is unchanged.
+
+| Occurrences with at least one text | Before | After |
+| --- | ---: | ---: |
+| Identity-scoped context | 2,812 | 2,794 |
+| Eligible for direct rescue | 2,458 | 2,452 |
+
+29 occurrences gained a rescue candidate and 35 lost their last one.
+An example following a redirect is not a definition. Do not recover
+coverage by merging homographs or loosening rescue checks. See the
+[factual audit](clue-pilot.md#factual-audit) for the separate evidence policy.

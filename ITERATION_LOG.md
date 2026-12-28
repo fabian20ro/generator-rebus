@@ -1981,3 +1981,6 @@ Restored tutorial contrast, Romanian copy and keyboard focus. Removed generation
 
 ### [2026-12-28] Shared public puzzle cache
 Separate compact player and legacy audit catalogs, 180-second edge TTL, repair-aware detail and solution requests. Local Miniflare: four stub reads across ten sequential sessions at one warm edge. No production traffic or deployment.
+
+### [2026-12-28] LOC sense coverage and factual evidence
+Filtered non-meaning rows before the LOC cap. Replayed 5,503 occurrences and compared frozen references on 45 clues using local Decision. 23 changed; 3/3 synthetic controls, but high-confidence misses remain. Diagnostic only. See docs/clue-pilot.md.

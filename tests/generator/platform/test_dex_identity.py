@@ -275,3 +275,23 @@ def test_loc_identity_never_falls_back_to_unrelated_or_ambiguous_trees(tmp_path)
     legacy = puzzle()
     legacy.metadata.clear()
     assert provider(tmp_path, legacy, tree("casa", "verb", "A anula.")).lookup("CASA")
+
+def test_loc_examples_and_expressions_do_not_displace_direct_senses(tmp_path):
+    html = tree("casă", "substantiv feminin", "Locuință permanentă.")
+    quote = '<li class="type-example depth-1"><span class="tree-def html">Citat literar.</span></li>'
+    html += (
+        '<ul><li class="type-expression depth-0"><span class="tree-def html">Locuțiune.</span>'
+        '<ul><li class="type-meaning depth-1"><span class="tree-def html">Sens al expresiei.</span></li></ul></li>'
+        + "".join(quote.replace("Citat", f"Citat {i}") for i in range(9))
+        + '<li class="type-meaning depth-0"><span class="tree-def html">Instituție financiară.</span></li></ul>'
+    )
+    assert provider(tmp_path, puzzle(), html).lookup("CASA") == "- Locuință permanentă.\n- Instituție financiară."
+
+def test_loc_multiword_subentry_is_not_a_sense_of_the_single_answer(tmp_path):
+    html = tree("casă", "substantiv feminin", "Locuință.")
+    html += '<li class="type-meaning depth-1"><span class="tree-def html">Casă de marcat = aparat fiscal.</span></li>'
+    assert provider(tmp_path, puzzle(), html).lookup("CASA") == "- Locuință."
+
+def test_loc_keeps_qualified_single_word_sense_with_equals(tmp_path):
+    html = tree("casă", "substantiv feminin", "(Regional) Casă = locuință.")
+    assert provider(tmp_path, puzzle(), html).lookup("CASA") == "- (Regional) Casă = locuință."
