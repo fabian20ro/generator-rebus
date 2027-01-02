@@ -2003,3 +2003,15 @@ Six complete pairs, 38 segmented claims, three controls passed. Higher minimum s
 ## 2027-01-02 · Rebus LOC6 v3.6
 
 TDD active download and identity grouping in generator-rebus. Offline replay matched 76,677 export keys. Excluded slots fell from 67 to zero across 60 paired grids. Monitor rare crossings on 11×11. 862 tests and 2 subtests passed. No database changes.
+
+## 2027-01-02 · Offline 11×11 crossings
+
+Replayed seeds 41–60 on both #93 vocabularies, identical slot sequences to the previous run. 509/1945 → 613/1954. Fixed work 300 nodes × 160 templates gave −1.71 pp on 18 common successes. Tested rarity penalties 1/5 and conditional alternatives. Guarded retries on six grids changed only two, reaching 574/1944 and 124 L5×L5. Validate independently before rollout. No DB or LLM.
+
+## 2027-01-02 · Held-out 11×11 seed-uri 36001–36100
+
+94/100 solved, 23 above 35%. One guarded alternative (+1000) reduced rare crossings 28.28% → 25.91% and L5×L5 617 → 525. Two (+1000, +2000) reached 25.65% and 521. No additional grids replaced by second attempt. Offline, no DB/LLM.
+
+## 2027-01-02 · LOC6 11×11 retry
+
+TDD single optional retry, phase-one audit and manifest. Archived decisions matched on 100 seeds. Profiled run preserved 92 starts, accepted 9/23 retries, reduced L5×L5 622 → 559. Rust smoke 36087 → 37087. No DB or model calls.

@@ -285,3 +285,7 @@ A reference can mention the answer even when a playable clue cannot. Exclude exa
 ## 2027-01-02 · LOC6 parity
 
 Pin the published snapshot including levels. Equal key sets concealed four score changes in the previous replay. Check ordered vocabulary separately from timed search results (57/60 identical slot sequences across equivalent inputs).
+
+2027-01-02 · Check L5×L5 separately when reducing L4–5 crossings. In two alternative pools a lower combined rate coincided with more L5×L5 crossings. Pair successes and report failed seeds when changing search budgets.
+
+2027-01-02 · Use phase-one dictionary levels for crossing metrics. Merged clue metadata can carry a stale level for the same key and suppress the retry. Covered by the Rust bridge regression.
