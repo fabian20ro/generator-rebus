@@ -281,3 +281,7 @@ A reference can mention the answer even when a playable clue cannot. Exclude exa
 
 ### Python Dependency Management and Execution
 **Lesson:** Monorepo Python projects: `uv` with root `pyproject.toml` reduces friction. Configure build backend (e.g., `hatchling`) to `src` dirs. `uv sync` installs editable mode automatically. Replaces `PYTHONPATH` hacks, manual `venv`, and `sitecustomize.py` injections. Unifies local dev and GitHub Actions via `astral-sh/setup-uv`.
+
+## 2027-01-02 · LOC6 parity
+
+Pin the published snapshot including levels. Equal key sets concealed four score changes in the previous replay. Check ordered vocabulary separately from timed search results (57/60 identical slot sequences across equivalent inputs).

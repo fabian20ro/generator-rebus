@@ -96,12 +96,12 @@ def test_legacy_conflicts_fail_in_both_orders(tmp_path):
             _load_words(path)
 
 
-def test_legacy_download_excludes_ambiguous_keys():
+def test_loc6_download_excludes_ambiguous_keys():
     from rebus_generator.workflows.generate.download import unambiguous_words
 
     rows = [
-        dict(word=w, type="N", rarity_level=4)
-        for w in ("ata", "ată", "ață", "nor", "nor")
+        dict(id=i, word=w, type="N", gender="M", rarity_level=4)
+        for i, w in enumerate(("ata", "ată", "ață", "nor", "nor"), 1)
     ]
     assert unambiguous_words(rows) == unambiguous_words(rows[::-1])
     assert [r["normalized"] for r in unambiguous_words(rows)] == ["NOR"]
@@ -118,3 +118,84 @@ def test_crossings_count_each_edge_once():
         ],
     )
     assert metrics(grid, dict(A=4, B=5, C=3)) == (1 / 3, 1 / 3, 0.5)
+
+
+def test_download_groups_exact_identities_only():
+    from rebus_generator.workflows.generate.download import unambiguous_words
+
+    rows = [
+        dict(id=i, word=w, type=pos, gender=gender, rarity_level=level)
+        for i, (w, pos, gender, level) in enumerate(
+            [
+                ("nor", "N", "M", 2),
+                ("nor", "N", "M", 2),
+                ("post", "N", "M", 3),
+                ("post", "N", "N", 3),
+                ("mare", "A", None, 1),
+                ("mare", "N", "F", 1),
+                ("mic", "A", None, 2),
+                ("mic", "A", None, 3),
+                ("x", "N", "M", 2),
+                ("a-b", "A", None, 2),
+            ],
+            1,
+        )
+    ]
+    assert unambiguous_words(rows[::-1]) == [
+        dict(
+            normalized="NOR",
+            original="nor",
+            length=3,
+            word_type="N",
+            gender="M",
+            rarity_level=2,
+            loc_ids=[1, 2],
+            source="loc6",
+            sense_verified=False,
+        )
+    ]
+
+
+def test_download_active_pages_and_fail_closed(monkeypatch, tmp_path):
+    from unittest.mock import MagicMock, call
+    from rebus_generator.workflows.generate import download
+
+    client = MagicMock()
+    client.table.side_effect = lambda name: (
+        client.table.return_value if name == "loc_words" else pytest.fail(name)
+    )
+    monkeypatch.setattr(download, "SUPABASE_URL", "offline")
+    monkeypatch.setattr(download, "SUPABASE_SERVICE_ROLE_KEY", "offline")
+    monkeypatch.setattr(download, "create_client", lambda *_: client)
+    table = client.table.return_value
+    query = table.select.return_value
+    execute = query.gt.return_value.order.return_value.limit.return_value.execute
+    first = dict(id=3, word="post", type="N", gender="M", rarity_level=3)
+    last = dict(id=21, word="citi", type="V", gender=None, rarity_level=1)
+    page = SimpleNamespace(data=[first], count=3)
+    execute.side_effect = [
+        page,
+        SimpleNamespace(data=[dict(first, id=10, gender="N"), last]),
+    ]
+    target = tmp_path / "words.json"
+    download.run("-", str(target))
+    assert client.table.call_args_list == [call("loc_words")] * 2
+    assert table.select.call_args_list[0] == call(
+        "id,word,type,gender,rarity_level", count="exact"
+    )
+    assert query.gt.call_args_list == [call("id", 0), call("id", 3)]
+    assert query.gt.return_value.order.call_args_list == [call("id")] * 2
+    saved = target.read_bytes()
+    (row,) = json.loads(saved)
+    assert row["loc_ids"] == [21] and row["gender"] == ""
+    for bad in (
+        [],
+        [first, last],
+        [last, last],
+        [last, dict(last, id=25, rarity_level=None)],
+        [last, dict(first, id=30, gender=None)],
+    ):
+        execute.side_effect = [page, SimpleNamespace(data=bad)]
+        with pytest.raises(ValueError):
+            download.run("-", str(target))
+        assert target.read_bytes() == saved

@@ -1,3 +1,25 @@
+## Active LOC download
+
+Run during a stable release window. The first page requests an exact count.
+Increasing IDs and the count catch repeated pages and short reads. Separate
+HTTP requests cannot guarantee a single database snapshot across a release.
+For a pinned comparison use the signed-off export with SHA256SUMS below.
+
+```sh
+mkdir -p build
+uv run python -m rebus_generator download - build/words.json
+uv run python -m rebus_generator profile build/words.json -
+```
+
+The download reads active IDs from `loc_words`. For each playable normalized
+key, all rows must agree on exact spelling, POS, gender and rarity. A conflict
+excludes the entire key. The JSON retains sorted `loc_ids`, gender,
+`source=loc6` and `sense_verified=false`. This prevents legacy supplementation.
+Only the private CSV supplies `added_ids`. Download failures leave the previous
+file intact. Refresh the profile before generating.
+
+See the [v3.6 paired replay](loc6-v36.md).
+
 # LOC 6.0 offline trial, 2026-12-26
 
 Keep the existing difficulty policy. Nemotron stays experimental. This rehearsal
@@ -14,9 +36,8 @@ installation before production. Never transfer rehearsal IDs between databases.
 
 Pass --words "$D/baseline/words.json" to generation to use the verified export.
 The normal supervisor also contacts services and can publish. For offline work
-use only the commands below. A lone JSON file is legacy input and cannot
-establish LOC membership. Legacy download still reads words explicitly and
-drops incompatible normalized groups. Missing inputs fail without downloading.
+use only the commands below. A lone JSON file cannot authenticate a handoff.
+Missing inputs fail without downloading.
 
 The bridge checks the manifest, joins exact spelling/POS/gender/level,
 retains sorted loc_ids and added_ids, and stages rows under build/loc6-input

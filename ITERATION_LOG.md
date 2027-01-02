@@ -1999,3 +1999,7 @@ Created rebus-feedback (EU), applied 0001 remotely, confirmed zero votes via fee
 
 ### [2026-12-28] Single-gloss Muse / Decision experiment
 Six complete pairs, 38 segmented claims, three controls passed. Higher minimum support but slightly lower whole meaning and style; no rollout. Sequential single-model runs with verified unload. See docs/clue-pilot.md.
+
+## 2027-01-02 · Rebus LOC6 v3.6
+
+TDD active download and identity grouping in generator-rebus. Offline replay matched 76,677 export keys. Excluded slots fell from 67 to zero across 60 paired grids. Monitor rare crossings on 11×11. 862 tests and 2 subtests passed. No database changes.
