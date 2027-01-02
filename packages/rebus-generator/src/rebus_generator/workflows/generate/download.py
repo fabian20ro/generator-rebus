@@ -3,6 +3,8 @@
 from __future__ import annotations
 import json
 import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from rebus_generator.platform.persistence.supabase_ops import (
     create_rebus_client as create_client,
 )
@@ -21,40 +23,70 @@ def run(input_file: str, output_file: str, **kwargs) -> None:
     client = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
     log("Downloading words...")
-    # Fetch all words in batches (Supabase default limit is 1000)
     all_words = []
-    offset = 0
-    batch_size = 1000
-    while True:
+    cursor = 0
+    total = None
+    while total is None or len(all_words) < total:
         response = (
-            client.table("words")
-            .select("word,rarity_level,type")
-            .range(offset, offset + batch_size - 1)
+            client.table("loc_words")
+            .select(
+                "id,word,type,gender,rarity_level",
+                count="exact" if total is None else None,
+            )
+            .gt("id", cursor)
+            .order("id")
+            .limit(1000)
             .execute()
         )
-        batch = response.data
-        if not batch:
-            break
-        all_words.extend(batch)
-        offset += batch_size
-        log(f"  Downloaded {len(all_words)} words...")
-
-    log(f"Total raw words: {len(all_words)}")
+        if total is None:
+            total = response.count
+        if (
+            not total
+            or not response.data
+            or len(all_words) + len(response.data) > total
+        ):
+            raise ValueError("Incomplete or inconsistent LOC download")
+        for row in response.data:
+            if type(row["id"]) is not int or row["id"] <= cursor:
+                raise ValueError("Expected increasing LOC IDs")
+            cursor = row["id"]
+        all_words.extend(response.data)
 
     unique_words = unambiguous_words(all_words)
-    log(f"Unique words after normalization: {len(unique_words)}")
-    with open(output_file, "w", encoding="utf-8") as f:
-        json.dump(unique_words, f, ensure_ascii=False, indent=None)
-    log(f"Saved to {output_file}")
+    if not unique_words:
+        raise ValueError("Empty LOC vocabulary")
+    target = Path(output_file)
+    with NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+        staged = Path(tmp.name)
+    try:
+        staged.write_text(
+            json.dumps(unique_words, ensure_ascii=False), encoding="utf-8"
+        )
+        staged.replace(target)
+    finally:
+        staged.unlink(missing_ok=True)
+    log(f"Saved {len(unique_words)} keys from {total} LOC IDs to {output_file}")
 
 
 def unambiguous_words(all_words):
     seen = {}
+    ids = {}
     conflicts = set()
     for row in all_words:
-        original = row["word"].strip()
-        if not original:
-            continue
+        original = row["word"]
+        pos, gender, level = row["type"], row["gender"], row["rarity_level"]
+        if (
+            not isinstance(original, str)
+            or not original.strip()
+            or type(level) is not int
+            or not 1 <= level <= 5
+            or (
+                gender not in ("M", "F", "N")
+                if pos == "N"
+                else pos not in ("A", "V") or gender not in (None, "")
+            )
+        ):
+            raise ValueError(f"Invalid LOC labels for ID {row['id']}")
         normalized = normalize(original)
         if len(normalized) < 2:
             continue
@@ -65,13 +97,21 @@ def unambiguous_words(all_words):
             "normalized": normalized,
             "original": original,
             "length": len(normalized),
-            "rarity_level": row.get("rarity_level"),
-            "word_type": row.get("type", ""),
+            "rarity_level": level,
+            "word_type": pos,
+            "gender": gender or "",
+            "source": "loc6",
+            "sense_verified": False,
         }
+        ids.setdefault(normalized, []).append(row["id"])
         if seen.setdefault(normalized, candidate) != candidate:
             conflicts.add(normalized)
     log(f"Excluded {len(conflicts)} conflicting normalized keys")
-    unique_words = [row for key, row in seen.items() if key not in conflicts]
+    unique_words = [
+        dict(row, loc_ids=sorted(ids[key]))
+        for key, row in seen.items()
+        if key not in conflicts
+    ]
 
     # Sort by length for easier inspection
     unique_words.sort(key=lambda w: (w["length"], w["normalized"]))
