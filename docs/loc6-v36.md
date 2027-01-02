@@ -52,3 +52,38 @@ pending more runs. Timed search can vary even with fixed seeds. Replaying
 the independent export yielded identical ordered slot keys to the new
 download on 57/60 grids. These runs measure vocabulary consistency and
 engine behavior only. Human difficulty remains unmeasured.
+
+## 11×11 crossing selection
+
+For LOC6 inputs only, the Python phase-one bridge tries one more grid at
+seed + 1000 if **more than 35%** of intersections join two L4–5 answers.
+Count each edge once using the dictionary supplied to Rust. Keep the original
+unless the fraction strictly drops, L5×L5 count does not rise, black squares
+increase by at most two and the quality score drops by at most ten points.
+Both attempts use the same search settings. A failed alternative leaves the
+original usable. A failed first attempt still propagates. Selection runs
+before definitions and leaves subsequent random draws unchanged.
+
+Monitor audit event `phase1.crossing_selection` and manifest field
+`phase1_stats.crossing_selection`. Decisions are skipped, failed, rejected
+(with reasons) or accepted. Use base metrics unless accepted, then use
+alternative metrics. Aggregate sum(hard) / sum(edges), sum(both5), score,
+blacks, extra_ms and the fraction triggering a retry. The top-level elapsed_ms
+includes both searches, using wall time for a failed retry. Other Rust counters
+describe the selected grid. Track initial failures separately.
+
+### Offline validation · 2027-01-02
+
+Seeds 36001–36100, 150 ms per step, one preparation attempt, one Rayon thread.
+The bridge replay matched every prior decision on the archived unprofiled
+outputs. A second run used the release build from #93 with a fresh profile.
+Each row compares the same successful starts before and after selection.
+
+| Dictionary | Starts solved | Retries / accepted | Rare crossings | L5×L5 |
+|---|---:|---:|---:|---:|
+| Archived | 94/100 | 23 / 13 | 2571/9091 → 2354/9087 | 617 → 525 |
+| Profile enabled | 92/100 | 23 / 9 | 2652/8897 → 2529/8900 | 622 → 559 |
+
+One retry failed in each run. Profiled retries added 22.2% to summed
+phase-one process time. Timed runs can vary. These figures do not measure
+human solve time or end-to-end publishing latency.
