@@ -9,8 +9,7 @@ from pathlib import Path
 from rebus_generator.domain.answer_supply import augment_word_rows_for_answer_supply
 from rebus_generator.platform.io.markdown_io import write_filled_grid
 from rebus_generator.domain.quality import QualityReport
-from rebus_generator.platform.io.runtime_logging import audit, log
-from rebus_generator.domain.crossing_selection import select_grid
+from rebus_generator.platform.io.runtime_logging import log
 from rebus_generator.platform.io.loc6 import prepare_words
 from rebus_generator.domain.slot_extractor import duplicate_answer
 
@@ -236,48 +235,11 @@ def _best_candidate_rust(
     *,
     words_path: Path,
     metadata: dict[str, list[dict]],
-    loc_rows: dict[str, list[dict]] | None,
     rng: random.Random,
     preparation_attempts: int = 1,
     step_time_budget_ms: int | None = None,
 ) -> Candidate:
-    def generate(seed):
-        return _run_phase_one(
-            size, title, words_path, seed, preparation_attempts, step_time_budget_ms
-        )
-
     seed = rng.randint(1, 10_000_000)
-    if loc_rows:
-        payload = select_grid(
-            size, seed, generate, lambda key: loc_rows[key][0]["rarity_level"]
-        )
-    else:
-        payload = generate(seed)
-    stats = payload["stats"]
-    if decision := stats.get("crossing_selection"):
-        audit("phase1.crossing_selection", payload=decision)
-        log(f"  Crossings {json.dumps(decision)}")
-    report = payload["report"]
-    log(
-        f"  Rust phase-1 {size}x{size}: score={report.score:.1f} "
-        f"two={report.two_letter_words} three={report.three_letter_words} "
-        f"elapsed_ms={int(stats.get('elapsed_ms', 0) or 0)} "
-        f"nodes={int(stats.get('solver_nodes', 0) or 0)} "
-        f"solved={int(stats.get('solved_candidates', 0) or 0)}"
-    )
-    return Candidate(
-        score=report.score,
-        report=report,
-        template=payload["template"],
-        markdown=payload["markdown"],
-        metadata=_normalize_metadata_pool(metadata),
-        stats=stats,
-    )
-
-
-def _run_phase_one(
-    size, title, words_path, seed, preparation_attempts, step_time_budget_ms
-):
     command = [
         str(_rust_binary_path()),
         "--size",
@@ -319,12 +281,21 @@ def _run_phase_one(
         payload["slots"],
         payload["words"],
     )
-    return dict(
-        payload,
-        template=template,
+    stats = dict(payload.get("stats", {}))
+    log(
+        f"  Rust phase-1 {size}x{size}: score={report.score:.1f} "
+        f"two={report.two_letter_words} three={report.three_letter_words} "
+        f"elapsed_ms={int(stats.get('elapsed_ms', 0) or 0)} "
+        f"nodes={int(stats.get('solver_nodes', 0) or 0)} "
+        f"solved={int(stats.get('solved_candidates', 0) or 0)}"
+    )
+    return Candidate(
+        score=report.score,
         report=report,
+        template=template,
         markdown=markdown,
-        stats=dict(payload.get("stats", {})),
+        metadata=_normalize_metadata_pool(metadata),
+        stats=stats,
     )
 
 
@@ -342,18 +313,13 @@ def _best_candidate(
 ) -> Candidate:
     if words_path is None:
         raise ValueError("Rust phase-1 requires `words_path`.")
-    rust_words_path, augmented_words = _materialize_augmented_words(
-        words_path, raw_words
-    )
+    rust_words_path, augmented_words = _materialize_augmented_words(words_path, raw_words)
     supplied_metadata = _normalize_metadata_pool(word_metadata)
     augmented_metadata = _metadata_by_word(augmented_words)
     candidate = _best_candidate_rust(
         size,
         title,
         words_path=rust_words_path,
-        loc_rows=augmented_metadata
-        if raw_words and raw_words[0].get("source") == "loc6"
-        else None,
         metadata=_merge_metadata_pools(supplied_metadata, augmented_metadata)
         or augmented_metadata,
         rng=rng,
